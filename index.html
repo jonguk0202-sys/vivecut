@@ -35,7 +35,6 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Native-safe hidden file inputs (never display:none for iOS Safari reliability) */
     .sr-file {
       position: fixed; top: -9999px; left: -9999px;
       width: 1px; height: 1px; opacity: 0.001; pointer-events: none;
@@ -51,7 +50,6 @@
       position: relative;
     }
 
-    /* Top bar */
     .topbar {
       height: 48px; flex-shrink: 0;
       display: flex; align-items: center; justify-content: space-between;
@@ -89,7 +87,6 @@
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
 
-    /* Stage */
     .stage-wrap {
       flex: 1; min-height: 0;
       display: flex; align-items: center; justify-content: center;
@@ -123,14 +120,12 @@
     .media-slot.active { opacity: 1; }
     .media-slot.hard { transition: none; }
 
-    /* Restrained film color grades */
     .grade-natural { filter: none; }
     .grade-warm { filter: contrast(1.04) saturate(1.06) sepia(0.09) brightness(1.01); }
     .grade-cool { filter: contrast(1.05) saturate(0.92) hue-rotate(-6deg) brightness(0.99); }
     .grade-matte { filter: contrast(0.94) saturate(0.86) brightness(1.03); }
     .grade-mono { filter: grayscale(1) contrast(1.12) brightness(0.98); }
 
-    /* Subtle Ken Burns motion for stills */
     @keyframes kbIn { from { transform: scale(1.0); } to { transform: scale(1.07); } }
     @keyframes kbOut { from { transform: scale(1.08); } to { transform: scale(1.0); } }
     @keyframes kbPan { from { transform: scale(1.06) translateX(-1.5%); } to { transform: scale(1.06) translateX(1.5%); } }
@@ -138,7 +133,6 @@
     .motion-out { animation: kbOut var(--clip-dur, 3s) linear forwards; }
     .motion-pan { animation: kbPan var(--clip-dur, 3s) linear forwards; }
 
-    /* Subtle editorial vignette (only for film/night) */
     .stage-vignette {
       position: absolute; inset: 0; pointer-events: none;
       background: radial-gradient(circle at center, transparent 58%, rgba(0,0,0,0.36) 100%);
@@ -146,7 +140,6 @@
     }
     .stage-vignette.on { opacity: 1; }
 
-    /* Restrained Editorial Caption (off by default unless AI genuinely writes one) */
     .caption-layer {
       position: absolute; left: 16px; right: 16px; bottom: 13%;
       display: flex; justify-content: center; pointer-events: none;
@@ -169,7 +162,6 @@
       font-weight: 400; letter-spacing: 0.01em;
     }
 
-    /* Minimal progress hairline */
     .progress-bar {
       position: absolute; top: 0; left: 0; right: 0; height: 2px;
       background: rgba(255,255,255,0.14); z-index: 8; pointer-events: none;
@@ -180,7 +172,6 @@
       transition: width 0.08s linear;
     }
 
-    /* Stage Empty State */
     .stage-empty {
       position: absolute; inset: 0; z-index: 5;
       display: flex; flex-direction: column;
@@ -202,7 +193,6 @@
       display: inline-flex; align-items: center; gap: 6px;
     }
 
-    /* Subtle center play tap layer & HUD */
     .stage-tap {
       position: absolute; inset: 0; z-index: 7; cursor: pointer;
       display: flex; align-items: center; justify-content: center;
@@ -236,7 +226,6 @@
     }
     .mini-chip.off { color: var(--muted); }
 
-    /* Clean Fullscreen Mode (for crisp iPhone Screen Recording) */
     body.clean-fs .topbar,
     body.clean-fs .dock,
     body.clean-fs .stage-float-controls,
@@ -257,7 +246,6 @@
     }
     body.clean-fs .fs-exit-hint.show { display: block; opacity: 1; }
 
-    /* Bottom Dock */
     .dock {
       flex-shrink: 0;
       border-top: 1px solid var(--border);
@@ -266,7 +254,6 @@
       display: flex; flex-direction: column; gap: 10px;
     }
 
-    /* Editorial note from AI */
     .ai-note {
       display: none;
       padding: 9px 11px;
@@ -281,7 +268,6 @@
       margin-bottom: 3px; font-size: 11px; color: var(--muted);
     }
 
-    /* Filmstrip */
     .strip-row {
       display: flex; align-items: center; gap: 7px;
       overflow-x: auto; padding-bottom: 2px;
@@ -322,7 +308,6 @@
       flex-shrink: 0; width: 1px; height: 34px; background: var(--border); margin: 0 2px;
     }
 
-    /* Director input bar */
     .quick-chips {
       display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
     }
@@ -356,7 +341,6 @@
     }
     .director-go:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    /* Sheets / Modals */
     .sheet-backdrop {
       position: fixed; inset: 0; z-index: 40;
       background: rgba(0,0,0,0.68);
@@ -382,7 +366,6 @@
       width: 28px; height: 28px; border-radius: 50%; font-size: 14px; cursor: pointer;
     }
 
-    /* Music catalog inside sheet */
     .mood-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
     .mood-tabs::-webkit-scrollbar { display: none; }
     .mood-tab {
@@ -439,21 +422,19 @@
       font-size: 11.5px; line-height: 1.5; color: var(--muted);
     }
 
-    /* Toast */
     .toast {
       position: fixed; left: 50%; bottom: calc(90px + var(--safe-b));
       transform: translateX(-50%) translateY(10px);
-      z-index: 60; padding: 9px 14px; border-radius: 999px;
-      background: rgba(24, 24, 28, 0.94);
+      z-index: 60; padding: 10px 15px; border-radius: 14px;
+      background: rgba(24, 24, 28, 0.96);
       border: 1px solid var(--border-strong);
-      color: var(--text); font-size: 12px;
+      color: var(--text); font-size: 12px; line-height: 1.45;
       opacity: 0; pointer-events: none;
       transition: opacity 0.2s, transform 0.2s;
       max-width: 90vw; text-align: center;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* Loading overlay inside stage */
     .loading-veil {
       position: absolute; inset: 0; z-index: 12;
       background: rgba(9, 9, 11, 0.82);
@@ -474,7 +455,6 @@
   </style>
 </head>
 <body>
-  <!-- Native-accessible file inputs -->
   <input id="mediaInput" class="sr-file" type="file" accept="image/*,video/*,.mov,.mp4,.m4v,.webm,.jpg,.jpeg,.png,.webp" multiple />
   <input id="audioInput" class="sr-file" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" />
   <audio id="bgmPlayer" preload="none" playsinline></audio>
@@ -501,7 +481,6 @@
       <div class="stage" id="stage">
         <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
 
-        <!-- 2-Slot Real DOM Video & Image Stage (iOS Safari zero-black-screen architecture) -->
         <video id="vidA" class="media-slot" playsinline webkit-playsinline muted preload="auto"></video>
         <video id="vidB" class="media-slot" playsinline webkit-playsinline muted preload="auto"></video>
         <img id="imgA" class="media-slot" alt="" />
@@ -583,12 +562,20 @@
         <input id="apiKeyInput" class="text-input" type="password" placeholder="AIzaSy..." autocomplete="off" />
       </div>
       <div>
-        <label class="field-label" for="modelSelect">모델 선택</label>
+        <div class="row-between" style="margin-bottom:5px;">
+          <label class="field-label" for="modelSelect" style="margin:0;">모델 선택</label>
+          <button class="t-btn" id="refreshModelsBtn" style="height:24px;font-size:11px;">내 키 모델 조회</button>
+        </div>
         <select id="modelSelect" class="text-input">
-          <option value="gemini-2.5-flash">gemini-2.5-flash (권장 · 빠르고 정확)</option>
-          <option value="gemini-2.5-pro">gemini-2.5-pro (정밀 연출 · 다소 느림)</option>
-          <option value="gemini-2.0-flash">gemini-2.0-flash (호환용)</option>
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (권장 · 최신)</option>
+          <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+          <option value="gemini-3-flash">gemini-3-flash</option>
+          <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
         </select>
+      </div>
+      <div>
+        <label class="field-label" for="customModelInput">또는 모델명 직접 입력 (비워두면 위 선택값 사용)</label>
+        <input id="customModelInput" class="text-input" type="text" placeholder="예: gemini-3.5-flash-lite" autocomplete="off" />
       </div>
       <button class="btn-block" id="saveApiBtn">저장하고 연결</button>
       <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener"
@@ -621,7 +608,6 @@
       </div>
       <div class="hint-box" style="font-size:11px;">
         음원 출처: Mixkit Free Stock Music License / Kevin MacLeod (Incompetech, CC BY 4.0).
-        외부 음원 CDN 정책 변경 시 일부 트랙 로딩이 지연될 수 있으며, 그럴 경우 다른 트랙 또는 내 폰 음원을 선택해 주세요.
       </div>
     </div>
   </div>
@@ -684,7 +670,6 @@
     // 1. VERIFIED REAL ROYALTY-FREE / CC AUDIO CATALOG (ZERO SYNTH BEEPS)
     // =========================================================================
     const TRACKS = [
-      // Quiet / Piano / Emotional
       {
         id: 'gymnopedie',
         title: 'Gymnopédie No. 1',
@@ -712,8 +697,6 @@
         license: 'CC BY 4.0 (Incompetech)',
         url: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Clear%20Air.mp3'
       },
-
-      // Cafe / Jazz / Everyday
       {
         id: 'airport-lounge',
         title: 'Airport Lounge',
@@ -732,8 +715,6 @@
         license: 'CC BY 4.0 (Incompetech)',
         url: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/BossaBossa.mp3'
       },
-
-      // Night / Cinematic / Ambient
       {
         id: 'mixkit-score-587',
         title: 'Film Score #587',
@@ -761,8 +742,6 @@
         license: 'CC BY 4.0 (Incompetech)',
         url: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Frozen%20Star.mp3'
       },
-
-      // City / Groove / Hip-Hop
       {
         id: 'tonight-hiphop',
         title: 'Tonight',
@@ -799,8 +778,6 @@
         license: 'Mixkit Free License',
         url: 'https://assets.mixkit.co/music/preview/mixkit-funky-hip-hop-01-441.mp3'
       },
-
-      // House / Chic / Editorial
       {
         id: 'house-vibez',
         title: 'House Vibez',
@@ -828,8 +805,6 @@
         license: 'Mixkit Free License',
         url: 'https://assets.mixkit.co/music/preview/mixkit-tech-house-vibes-130.mp3'
       },
-
-      // Bright / Travel / Uplifting
       {
         id: 'life-is-a-dream',
         title: 'Life is a Dream',
@@ -870,35 +845,47 @@
     ];
 
     // =========================================================================
-    // 2. APPLICATION STATE
+    // 2. APPLICATION STATE + DEPRECATED MODEL AUTO-MIGRATION
     // =========================================================================
+    const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+    const DEPRECATED_MODELS = new Set([
+      'gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash',
+      'gemini-1.5-flash', 'gemini-1.5-pro'
+    ]);
+
+    function loadSafeModel() {
+      const saved = (localStorage.getItem('cut_gemini_model') || '').trim();
+      if (!saved || DEPRECATED_MODELS.has(saved)) {
+        localStorage.setItem('cut_gemini_model', DEFAULT_MODEL);
+        return DEFAULT_MODEL;
+      }
+      return saved;
+    }
+
     const state = {
       apiKey: localStorage.getItem('cut_gemini_key') || '',
-      model: localStorage.getItem('cut_gemini_model') || 'gemini-2.5-flash',
-      clips: [],        // { id, file, url, type:'image'|'video', thumb, frames:[], nativeDur, duration, trimStart, caption, motion, dropped, name, lastModified }
+      model: loadSafeModel(),
+      clips: [],
       hasEdited: false,
       editNote: '',
-      grade: 'natural', // natural | warm | cool | matte | mono
-      transition: 'cut',// cut | fade
-      captionFont: 'sans', // sans | serif
+      grade: 'natural',
+      transition: 'cut',
+      captionFont: 'sans',
       vignette: false,
       showCaptions: true,
       origAudioOn: false,
       ratio: '9:16',
-      // Music
-      track: TRACKS[3], // default Airport Lounge until AI picks
+      track: TRACKS[3],
       customAudioUrl: null,
       customAudioName: null,
       musicOff: false,
       musicOffset: 0,
-      // Playback
       playing: false,
       playTime: 0,
       activeClipIdx: -1,
-      slotFlag: 0, // toggles 0/1 for A/B DOM slots
+      slotFlag: 0,
       rafId: null,
       lastTick: 0,
-      // UI
       moodFilter: 'all',
       inspectingClipId: null,
       previewTrackId: null
@@ -914,7 +901,7 @@
     // 3. UTILITIES & TOAST
     // =========================================================================
     let toastTimer = null;
-    function toast(msg, ms = 2400) {
+    function toast(msg, ms = 2600) {
       const el = $('toast');
       el.textContent = msg;
       el.classList.add('show');
@@ -942,10 +929,7 @@
 
     function activeClips() { return state.clips.filter(c => !c.dropped); }
     function totalDuration() { return activeClips().reduce((s, c) => s + c.duration, 0); }
-
-    function updateApiDot() {
-      $('apiDot').classList.toggle('ready', !!state.apiKey);
-    }
+    function updateApiDot() { $('apiDot').classList.toggle('ready', !!state.apiKey); }
 
     // =========================================================================
     // 4. MEDIA INGESTION & REAL FRAME EXTRACTION (iOS SAFARI SAFE)
@@ -1070,7 +1054,7 @@
     });
 
     // =========================================================================
-    // 5. MUSIC ENGINE (REAL MP3 PLAYBACK, ZERO SYNTH)
+    // 5. MUSIC ENGINE
     // =========================================================================
     function currentTrackUrl() {
       if (state.musicOff) return null;
@@ -1101,7 +1085,7 @@
 
     bgm.addEventListener('error', () => {
       if (bgm.dataset.loadedUrl) {
-        toast('선택한 외부 음원 로딩이 막혔거나 지연됩니다. 다른 음원이나 내 폰 음원을 선택해 주세요.', 3400);
+        toast('선택한 외부 음원 로딩이 지연됩니다. 다른 음원이나 내 폰 음원을 선택해 주세요.', 3200);
       }
     });
 
@@ -1112,11 +1096,8 @@
       const target = Math.max(0, state.musicOffset + timelineSec);
       const tryPlay = () => {
         try {
-          if (isFinite(bgm.duration) && bgm.duration > 1) {
-            bgm.currentTime = target % bgm.duration;
-          } else {
-            bgm.currentTime = target;
-          }
+          if (isFinite(bgm.duration) && bgm.duration > 1) bgm.currentTime = target % bgm.duration;
+          else bgm.currentTime = target;
         } catch {}
         bgm.volume = 0.85;
         const p = bgm.play();
@@ -1138,16 +1119,13 @@
     }
 
     function togglePreviewTrack(tr) {
-      if (state.previewTrackId === tr.id) {
-        stopPreviewAudio();
-        return;
-      }
+      if (state.previewTrackId === tr.id) { stopPreviewAudio(); return; }
       pausePlayback();
       state.previewTrackId = tr.id;
       previewAudio.src = tr.url;
       previewAudio.currentTime = 0;
       previewAudio.play().catch(() => {
-        toast('미리듣기 로딩 실패 — 네트워크나 외부 서버 상태를 확인해 주세요');
+        toast('미리듣기 로딩 실패 — 다른 트랙을 선택해 주세요');
         stopPreviewAudio();
       });
       renderMusicSheet();
@@ -1237,14 +1215,42 @@
     };
 
     // =========================================================================
-    // 6. REAL GEMINI VISION AI DIRECTOR (CONTEXT-FIRST, ANTI-CLICHÉ)
+    // 6. GEMINI VISION AI DIRECTOR (WITH DYNAMIC MODEL DISCOVERY & AUTO-FALLBACK)
     // =========================================================================
     function buildCatalogPrompt() {
       return TRACKS.map(t => `- id:"${t.id}" | ${t.title} (${t.bpm} BPM, ${t.moodKo}) — ${t.vibe}`).join('\n');
     }
 
-    async function callGemini(parts, systemInstruction) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+    async function fetchAvailableModels(key) {
+      if (!key) return [];
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+      if (!res.ok) return [];
+      const data = await res.json().catch(() => ({}));
+      const raw = Array.isArray(data.models) ? data.models : [];
+      return raw
+        .filter(m =>
+          Array.isArray(m.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.includes('generateContent') &&
+          /gemini/i.test(m.name || '') &&
+          !/embedding|imagen|veo|tts|audio/i.test(m.name || '')
+        )
+        .map(m => m.name.replace(/^models\//, ''))
+        .sort((a, b) => b.localeCompare(a));
+    }
+
+    function populateModelSelect(models) {
+      const sel = $('modelSelect');
+      const base = [DEFAULT_MODEL, 'gemini-3.5-flash', 'gemini-3-flash', 'gemini-2.5-flash-lite'];
+      const merged = Array.from(new Set([...(models || []), ...base, state.model].filter(Boolean)));
+      sel.innerHTML = merged.map(m =>
+        `<option value="${m}">${m}${m === DEFAULT_MODEL ? ' (권장)' : ''}</option>`
+      ).join('');
+      sel.value = state.model;
+    }
+
+    async function requestGeminiOnce(modelName, parts, systemInstruction) {
+      const cleanModel = modelName.replace(/^models\//, '');
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
       const body = {
         systemInstruction: { parts: [{ text: systemInstruction }] },
         contents: [{ role: 'user', parts }],
@@ -1260,12 +1266,52 @@
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err?.error?.message || `API 오류 (${res.status})`);
+        const msg = err?.error?.message || `API 오류 (${res.status})`;
+        const error = new Error(msg);
+        error.status = res.status;
+        throw error;
       }
       const data = await res.json();
       const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
       if (!text) throw new Error('AI 응답이 비어 있습니다');
-      return JSON.parse(text);
+      const cleaned = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+      return JSON.parse(cleaned);
+    }
+
+    async function callGemini(parts, systemInstruction) {
+      try {
+        return await requestGeminiOnce(state.model, parts, systemInstruction);
+      } catch (firstErr) {
+        const msg = String(firstErr.message || '');
+        const isModelErr = firstErr.status === 404 || /no longer available|not found|not supported|deprecated/i.test(msg);
+        if (!isModelErr) throw firstErr;
+
+        // Extract recommended replacement model right from Google's error text if present
+        const candidates = [];
+        const matches = [...msg.matchAll(/models\/([a-zA-Z0-9._-]+)/g)].map(m => m[1]);
+        for (const m of matches) {
+          if (m && m !== state.model) candidates.push(m);
+        }
+        if (state.model !== DEFAULT_MODEL) candidates.push(DEFAULT_MODEL);
+
+        // Also query key's own live model list as backup
+        const live = await fetchAvailableModels(state.apiKey).catch(() => []);
+        const flashLive = live.filter(m => /flash/i.test(m) && !DEPRECATED_MODELS.has(m));
+        candidates.push(...flashLive.slice(0, 2));
+
+        const unique = Array.from(new Set(candidates)).filter(m => m && m !== state.model);
+        for (const fallbackModel of unique) {
+          try {
+            setLoading(true, `모델 자동 전환 중 (${fallbackModel})...`);
+            const result = await requestGeminiOnce(fallbackModel, parts, systemInstruction);
+            state.model = fallbackModel;
+            localStorage.setItem('cut_gemini_model', fallbackModel);
+            toast(`모델을 ${fallbackModel}로 자동 전환했습니다`, 2600);
+            return result;
+          } catch {}
+        }
+        throw firstErr;
+      }
     }
 
     function applyEditPlan(plan) {
@@ -1293,7 +1339,6 @@
         }
       }
 
-      // Dropped clips preserved at the end so user never loses anything
       const droppedSet = new Set(Array.isArray(plan.droppedIds) ? plan.droppedIds : []);
       for (const c of state.clips) {
         if (!seen.has(c.id)) {
@@ -1302,13 +1347,11 @@
         }
       }
 
-      // Safety: never drop all clips
       if (ordered.every(c => c.dropped) && ordered.length) {
         ordered.forEach(c => c.dropped = false);
       }
       state.clips = ordered;
 
-      // Apply music choice (unless user uploaded their own audio and didn't ask to swap)
       if (plan.trackId && !state.customAudioUrl) {
         const found = TRACKS.find(t => t.id === plan.trackId);
         if (found) {
@@ -1372,9 +1415,7 @@
       });
       parts.push({ text: metaText });
 
-      // Attach actual visual frames for every clip (capped cleanly for mobile bandwidth)
-      const maxClipsWithFrames = 18;
-      state.clips.slice(0, maxClipsWithFrames).forEach(c => {
+      state.clips.slice(0, 18).forEach(c => {
         if (c.frames && c.frames.length) {
           parts.push({ text: `[클립 id="${c.id}" (${c.type}) 실제 프레임]` });
           c.frames.slice(0, 2).forEach(b64 => {
@@ -1389,7 +1430,7 @@
         $('directorInput').value = '';
       } catch (err) {
         console.error(err);
-        toast(`AI 편집 실패: ${err.message}`, 3600);
+        toast(`AI 편집 실패: ${err.message}`, 4200);
       } finally {
         setLoading(false);
       }
@@ -1436,7 +1477,7 @@ ${buildCatalogPrompt()}
         $('directorInput').value = '';
       } catch (err) {
         console.error(err);
-        toast(`수정 실패: ${err.message}`, 3400);
+        toast(`수정 실패: ${err.message}`, 3800);
       } finally {
         setLoading(false);
       }
@@ -1456,7 +1497,7 @@ ${buildCatalogPrompt()}
     });
 
     // =========================================================================
-    // 7. ROCK-SOLID MOBILE HYBRID PLAYBACK ENGINE (2-SLOT DOM A/B)
+    // 7. MOBILE HYBRID PLAYBACK ENGINE (2-SLOT DOM A/B)
     // =========================================================================
     function hideAllSlots() {
       vidSlots.forEach(v => { v.classList.remove('active'); v.pause(); });
@@ -1493,7 +1534,6 @@ ${buildCatalogPrompt()}
         const s = state.slotFlag;
         const other = 1 - s;
 
-        // Deactivate old slots
         vidSlots[other].classList.remove('active');
         setTimeout(() => { if (!vidSlots[other].classList.contains('active')) vidSlots[other].pause(); }, 260);
         imgSlots[other].classList.remove('active');
@@ -1512,10 +1552,7 @@ ${buildCatalogPrompt()}
           v.classList.add('active');
           if (autoPlayVideo) {
             const p = v.play();
-            if (p && p.catch) p.catch(() => {
-              v.muted = true;
-              v.play().catch(() => {});
-            });
+            if (p && p.catch) p.catch(() => { v.muted = true; v.play().catch(() => {}); });
           }
         } else {
           vidSlots[s].classList.remove('active');
@@ -1532,7 +1569,6 @@ ${buildCatalogPrompt()}
           im.classList.add('active');
         }
 
-        // Restrained caption
         const capEl = $('captionText');
         const showCap = state.showCaptions && clip.caption && clip.caption.trim().length > 0;
         capEl.classList.toggle('serif', state.captionFont === 'serif');
@@ -1543,13 +1579,11 @@ ${buildCatalogPrompt()}
           capEl.classList.remove('show');
         }
 
-        // Highlight active thumb
         document.querySelectorAll('.thumb').forEach(el => {
           el.classList.toggle('current', el.dataset.id === clip.id);
         });
       }
 
-      // Vignette
       $('stageVignette').classList.toggle('on', state.vignette);
       const tot = totalDuration();
       $('progressFill').style.width = tot > 0 ? `${Math.min(100, (time / tot) * 100)}%` : '0%';
@@ -1583,7 +1617,6 @@ ${buildCatalogPrompt()}
             state.playTime = 0;
             return;
           }
-          // Loop cleanly
           state.playTime = 0;
           state.activeClipIdx = -1;
           startBgmAt(0);
@@ -1602,23 +1635,18 @@ ${buildCatalogPrompt()}
       if (activeClips().length) $('playIndicator').classList.add('visible');
     }
 
-    // Stage tap: toggle play/pause (double-tap exits Clean Fullscreen)
     let lastTapTs = 0;
     $('stageTap').addEventListener('click', () => {
       if (!activeClips().length) return;
       const now = Date.now();
       if (document.body.classList.contains('clean-fs')) {
-        if (now - lastTapTs < 320) {
-          exitCleanFullscreen();
-          return;
-        }
+        if (now - lastTapTs < 320) { exitCleanFullscreen(); return; }
         lastTapTs = now;
       }
       if (state.playing) pausePlayback();
       else playFrom(state.playTime);
     });
 
-    // Floating quick controls
     $('ratioToggleBtn').onclick = () => {
       const order = ['9:16', '4:5', '16:9'];
       state.ratio = order[(order.indexOf(state.ratio) + 1) % order.length];
@@ -1675,7 +1703,6 @@ ${buildCatalogPrompt()}
         ? '수정 지시 (예: 자막 빼줘 / 3번 빼고 5번 먼저)'
         : '원하는 분위기 (비워두면 AI가 장면 보고 판단)';
 
-      // AI Editorial Note
       const noteEl = $('aiNote');
       if (state.hasEdited && state.editNote) {
         noteEl.classList.add('show');
@@ -1688,7 +1715,6 @@ ${buildCatalogPrompt()}
         noteEl.classList.remove('show');
       }
 
-      // Filmstrip
       const keptList = state.clips.filter(c => !c.dropped);
       const droppedList = state.clips.filter(c => c.dropped);
       let html = `<label for="mediaInput" class="thumb-add" title="미디어 추가">+</label>`;
@@ -1782,19 +1808,37 @@ ${buildCatalogPrompt()}
     // =========================================================================
     $('openApiBtn').onclick = () => {
       $('apiKeyInput').value = state.apiKey;
-      $('modelSelect').value = state.model;
+      $('customModelInput').value = '';
+      populateModelSelect();
       openSheet('apiSheet');
+    };
+    $('refreshModelsBtn').onclick = async () => {
+      const key = $('apiKeyInput').value.trim() || state.apiKey;
+      if (!key) { toast('먼저 API 키를 입력해 주세요'); return; }
+      $('refreshModelsBtn').textContent = '조회 중...';
+      try {
+        const list = await fetchAvailableModels(key);
+        if (list.length) {
+          populateModelSelect(list);
+          toast(`사용 가능 모델 ${list.length}개를 불러왔습니다`);
+        } else {
+          toast('모델 목록을 불러오지 못했습니다 (키 확인 필요)');
+        }
+      } finally {
+        $('refreshModelsBtn').textContent = '내 키 모델 조회';
+      }
     };
     $('saveApiBtn').onclick = () => {
       const k = $('apiKeyInput').value.trim();
-      const m = $('modelSelect').value;
+      const customM = $('customModelInput').value.trim().replace(/^models\//, '');
+      const m = customM || $('modelSelect').value || DEFAULT_MODEL;
       state.apiKey = k;
       state.model = m;
       localStorage.setItem('cut_gemini_key', k);
       localStorage.setItem('cut_gemini_model', m);
       updateApiDot();
       closeSheet('apiSheet');
-      toast(k ? 'Gemini AI가 연결되었습니다' : 'API 키를 비웠습니다');
+      toast(k ? `연결됨 (${m})` : 'API 키를 비웠습니다');
     };
     $('openExportBtn').onclick = () => {
       if (!activeClips().length) { toast('먼저 사진이나 영상을 불러와 주세요'); return; }
@@ -1815,7 +1859,6 @@ ${buildCatalogPrompt()}
       const ctx = cv.getContext('2d');
 
       const stream = cv.captureStream(30);
-      // Try attaching audio if user uploaded a local file (CORS-safe)
       let actx = null, srcNode = null, recAudio = null;
       if (state.customAudioUrl && !state.musicOff) {
         try {
@@ -1902,7 +1945,6 @@ ${buildCatalogPrompt()}
       toast('영상 파일 다운로드를 시작했습니다');
     };
 
-    // Init
     renderUI();
   </script>
 </body>
