@@ -1,0 +1,2537 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VibeCut Studio — 바이브컷 영상 편집기</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans KR, Nanum Myeongjo, Jua -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Sans+KR:wght@300;400;500;600;700;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'sans-serif'],
+            serif: ['"Nanum Myeongjo"', 'serif'],
+            cute: ['"Jua"', 'sans-serif'],
+          },
+          colors: {
+            studio: {
+              bg: '#0b0d12',
+              panel: '#12151e',
+              card: '#191d2a',
+              hover: '#22283a',
+              border: '#262c3f',
+              accent: '#6366f1',
+              accentHover: '#4f46e5',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #0b0d12;
+      color: #e2e8f0;
+      font-family: 'Noto Sans KR', sans-serif;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    input, textarea, select { user-select: text; }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #12151e; }
+    ::-webkit-scrollbar-thumb { background: #2d354c; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #434e6e; }
+
+    /* Range Slider Styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #262c3f;
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #818cf8;
+      border: 2px solid #ffffff;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(99, 102, 241, 0.6);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #6366f1;
+    }
+
+    /* Clip Card Drag States */
+    .clip-card.dragging {
+      opacity: 0.45;
+      transform: scale(0.96);
+    }
+    .clip-card.drag-over {
+      border-color: #818cf8 !important;
+      box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.5);
+    }
+
+    /* Subtle checkerboard for canvas backdrop */
+    .canvas-backdrop {
+      background-image: radial-gradient(#1f2536 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+
+    /* Toast Animation */
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-anim {
+      animation: slideUpFade 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col">
+
+  <!-- Hidden File Inputs -->
+  <input type="file" id="mediaFileInput" accept="video/*,image/*" multiple class="hidden" />
+  <input type="file" id="bgmFileInput" accept="audio/*" class="hidden" />
+
+  <!-- Global Drag & Drop Overlay -->
+  <div id="dropOverlay" class="fixed inset-0 z-50 bg-indigo-950/80 backdrop-blur-sm border-4 border-dashed border-indigo-400 hidden flex-col items-center justify-center pointer-events-none">
+    <div class="bg-studio-panel/90 px-8 py-6 rounded-2xl border border-indigo-400/50 text-center shadow-2xl">
+      <svg class="w-14 h-14 text-indigo-400 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+      </svg>
+      <p class="text-xl font-bold text-white">여기에 영상이나 사진을 놓으세요</p>
+      <p class="text-sm text-indigo-200 mt-1">MP4, MOV, WebM, JPG, PNG, WebP 무제한 추가 가능</p>
+    </div>
+  </div>
+
+  <!-- ==================== TOP HEADER BAR ==================== -->
+  <header class="h-14 shrink-0 bg-studio-panel border-b border-studio-border px-3 sm:px-5 flex items-center justify-between gap-2 z-20">
+    <!-- Brand -->
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
+        <svg class="w-4.5 h-4.5 text-white" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        </svg>
+      </div>
+      <div class="truncate">
+        <h1 class="text-sm sm:text-base font-bold tracking-tight text-white leading-tight flex items-center gap-1.5">
+          VibeCut Studio
+          <span class="hidden sm:inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">바이브컷</span>
+        </h1>
+      </div>
+    </div>
+
+    <!-- Center Project Settings (Aspect Ratio & Resolution) -->
+    <div class="hidden md:flex items-center gap-2 bg-studio-bg/80 p-1 rounded-xl border border-studio-border">
+      <div class="flex items-center gap-1" id="aspectRatioGroup">
+        <button data-ratio="16:9" class="ratio-btn px-2.5 py-1 rounded-lg text-xs font-medium transition bg-indigo-600 text-white">16:9 가로</button>
+        <button data-ratio="9:16" class="ratio-btn px-2.5 py-1 rounded-lg text-xs font-medium transition text-slate-400 hover:text-white hover:bg-studio-hover">9:16 쇼츠/릴스</button>
+        <button data-ratio="1:1" class="ratio-btn px-2.5 py-1 rounded-lg text-xs font-medium transition text-slate-400 hover:text-white hover:bg-studio-hover">1:1 정사각형</button>
+      </div>
+      <div class="w-px h-4 bg-studio-border"></div>
+      <select id="resolutionSelect" class="bg-transparent text-xs font-medium text-slate-300 px-2 py-1 rounded-lg focus:outline-none cursor-pointer">
+        <option value="720" class="bg-studio-panel">720p HD</option>
+        <option value="1080" class="bg-studio-panel">1080p FHD</option>
+      </select>
+    </div>
+
+    <!-- Right Actions -->
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="demoLoadBtn" class="px-3 py-1.5 rounded-xl bg-studio-card hover:bg-studio-hover border border-studio-border text-xs font-medium text-indigo-300 hover:text-indigo-200 transition flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+        </svg>
+        <span class="hidden sm:inline">샘플 체험하기</span>
+        <span class="sm:hidden">샘플</span>
+      </button>
+
+      <button id="exportBtn" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-indigo-600/25 transition flex items-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+        <span>영상 내보내기</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Aspect Ratio Bar -->
+  <div class="flex md:hidden items-center justify-between gap-2 px-3 py-2 bg-studio-panel border-b border-studio-border">
+    <div class="flex items-center gap-1">
+      <button data-ratio="16:9" class="ratio-btn-m px-2 py-1 rounded-lg text-[11px] font-medium bg-indigo-600 text-white">16:9</button>
+      <button data-ratio="9:16" class="ratio-btn-m px-2 py-1 rounded-lg text-[11px] font-medium text-slate-400">9:16 쇼츠</button>
+      <button data-ratio="1:1" class="ratio-btn-m px-2 py-1 rounded-lg text-[11px] font-medium text-slate-400">1:1</button>
+    </div>
+    <select id="resolutionSelectMobile" class="bg-studio-card text-[11px] text-slate-300 px-2 py-1 rounded-lg border border-studio-border">
+      <option value="720">720p HD</option>
+      <option value="1080">1080p FHD</option>
+    </select>
+  </div>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto lg:overflow-hidden">
+
+    <!-- LEFT/CENTER: PREVIEW PLAYER -->
+    <main class="flex-1 flex flex-col min-w-0 min-h-[360px] lg:min-h-0 bg-studio-bg">
+      <!-- Canvas Stage -->
+      <div id="canvasStage" class="flex-1 relative flex items-center justify-center p-3 sm:p-5 canvas-backdrop overflow-hidden">
+        <!-- Empty State -->
+        <div id="emptyState" class="text-center max-w-md px-6 py-8 rounded-2xl bg-studio-panel/90 border border-studio-border shadow-2xl">
+          <div class="w-16 h-16 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center mx-auto mb-4">
+            <svg class="w-8 h-8 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z" />
+            </svg>
+          </div>
+          <h2 class="text-lg font-bold text-white mb-1.5">영상이나 사진을 순서대로 넣어보세요</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mb-5 leading-relaxed">
+            클립을 추가하면 원클릭으로 분위기, 템포, 음악, 자막을 자동 완성하고 바로 영상으로 저장할 수 있어요.
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-2.5">
+            <button id="emptyAddBtn" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition shadow-lg shadow-indigo-600/25 flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+              파일 불러오기
+            </button>
+            <button id="emptyDemoBtn" class="px-4 py-2.5 rounded-xl bg-studio-card hover:bg-studio-hover border border-studio-border text-indigo-300 text-xs sm:text-sm font-semibold transition">
+              샘플로 바로 체험하기
+            </button>
+          </div>
+        </div>
+
+        <!-- Preview Canvas Wrapper -->
+        <div id="canvasWrapper" class="hidden relative flex items-center justify-center w-full h-full">
+          <canvas id="previewCanvas" class="max-w-full max-h-full rounded-xl shadow-2xl shadow-black/70 ring-1 ring-white/10 bg-black"></canvas>
+          <!-- Active Mood Badge -->
+          <div id="previewMoodBadge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg bg-black/60 backdrop-blur-md border border-white/10 text-[11px] font-medium text-slate-200 pointer-events-none">
+            분위기: 원본 클린
+          </div>
+        </div>
+      </div>
+
+      <!-- Transport & Scrubber Bar -->
+      <div class="shrink-0 bg-studio-panel border-t border-studio-border px-4 py-2.5 flex flex-col gap-2">
+        <!-- Scrubber -->
+        <div class="flex items-center gap-3">
+          <span id="currentTimeLabel" class="text-xs font-mono text-indigo-300 w-11 text-right shrink-0">00:00</span>
+          <div class="relative flex-1 flex items-center">
+            <input type="range" id="timelineScrubber" min="0" max="100" step="0.01" value="0" class="w-full" />
+          </div>
+          <span id="totalTimeLabel" class="text-xs font-mono text-slate-400 w-11 shrink-0">00:00</span>
+        </div>
+
+        <!-- Playback Buttons -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2 text-[11px] text-slate-400">
+            <span id="clipCountBadge" class="px-2 py-0.5 rounded-md bg-studio-card border border-studio-border">클립 0개</span>
+            <span id="bgmStatusBadge" class="hidden sm:inline-block px-2 py-0.5 rounded-md bg-studio-card border border-studio-border text-indigo-300">음악: 감성 로파이 피아노</span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="restartBtn" title="처음부터 재생" class="p-2 rounded-xl bg-studio-card hover:bg-studio-hover text-slate-300 hover:text-white transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0019 16V8a1 1 0 00-1.6-.8l-5.333 4zM4.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0011 16V8a1 1 0 00-1.6-.8l-5.334 4z" />
+              </svg>
+            </button>
+            <button id="playPauseBtn" title="재생 / 일시정지 (Space)" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs flex items-center gap-1.5 shadow-md shadow-indigo-600/30 transition">
+              <svg id="playIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="pauseIcon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+              <span id="playPauseText">재생</span>
+            </button>
+          </div>
+
+          <div class="hidden sm:flex items-center gap-1.5 text-[11px] text-slate-500">
+            <kbd class="px-1.5 py-0.5 rounded bg-studio-card border border-studio-border text-slate-400">Space</kbd>
+            <span>재생/정지</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT CONTROL PANEL (4 TABS) -->
+    <aside class="w-full lg:w-[370px] xl:w-[390px] shrink-0 bg-studio-panel border-t lg:border-t-0 lg:border-l border-studio-border flex flex-col min-h-0">
+      <!-- Tab Navigation -->
+      <div class="grid grid-cols-4 border-b border-studio-border bg-studio-bg/50 p-1.5 gap-1 shrink-0">
+        <button data-tab="mood" class="tab-btn py-2 px-1 rounded-xl text-[11px] sm:text-xs font-semibold transition bg-indigo-600 text-white flex flex-col items-center gap-0.5">
+          <span>✨</span>
+          <span>분위기·템포</span>
+        </button>
+        <button data-tab="music" class="tab-btn py-2 px-1 rounded-xl text-[11px] sm:text-xs font-semibold transition text-slate-400 hover:text-white hover:bg-studio-hover flex flex-col items-center gap-0.5">
+          <span>🎵</span>
+          <span>음악·오디오</span>
+        </button>
+        <button data-tab="subtitle" class="tab-btn py-2 px-1 rounded-xl text-[11px] sm:text-xs font-semibold transition text-slate-400 hover:text-white hover:bg-studio-hover flex flex-col items-center gap-0.5">
+          <span>💬</span>
+          <span>자막</span>
+        </button>
+        <button data-tab="clip" class="tab-btn py-2 px-1 rounded-xl text-[11px] sm:text-xs font-semibold transition text-slate-400 hover:text-white hover:bg-studio-hover flex flex-col items-center gap-0.5">
+          <span>🎬</span>
+          <span>클립 조정</span>
+        </button>
+      </div>
+
+      <!-- Tab Panels Container -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-5">
+
+        <!-- ==================== TAB 1: MOOD & TEMPO ==================== -->
+        <section id="tab-mood" class="tab-panel space-y-5">
+          <!-- Mood Presets -->
+          <div>
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">원클릭 분위기 프리셋</h3>
+              <span class="text-[11px] text-slate-400">색감·효과·템포 자동 적용</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2" id="moodPresetGrid">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Tempo / Pacing -->
+          <div class="bg-studio-card/70 rounded-2xl p-3.5 border border-studio-border space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-slate-200">⚡ 영상 템포 (컷 전환 속도)</h3>
+              <span id="tempoDurationVal" class="text-xs font-mono text-indigo-300">2.5초</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5" id="tempoPresetGrid">
+              <button data-tempo="4.0" class="tempo-btn px-2.5 py-2 rounded-xl text-xs font-medium bg-studio-bg border border-studio-border text-slate-300 hover:border-indigo-400 transition">느긋하게 (4.0초)</button>
+              <button data-tempo="2.5" class="tempo-btn px-2.5 py-2 rounded-xl text-xs font-medium bg-indigo-600/20 border border-indigo-500 text-indigo-200 transition">표준 (2.5초)</button>
+              <button data-tempo="1.5" class="tempo-btn px-2.5 py-2 rounded-xl text-xs font-medium bg-studio-bg border border-studio-border text-slate-300 hover:border-indigo-400 transition">경쾌하게 (1.5초)</button>
+              <button data-tempo="0.9" class="tempo-btn px-2.5 py-2 rounded-xl text-xs font-medium bg-studio-bg border border-studio-border text-slate-300 hover:border-indigo-400 transition">숏폼 비트 (0.9초)</button>
+            </div>
+            <div>
+              <input type="range" id="tempoSlider" min="0.5" max="6.0" step="0.1" value="2.5" class="w-full" />
+            </div>
+            <button id="applyTempoAllBtn" class="w-full py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-500/40 text-indigo-200 text-xs font-semibold transition">
+              ✨ 모든 클립에 템포 자동 맞추기
+            </button>
+          </div>
+
+          <!-- Transition Settings -->
+          <div class="bg-studio-card/70 rounded-2xl p-3.5 border border-studio-border space-y-3">
+            <h3 class="text-xs font-bold text-slate-200">🎞️ 화면 전환 효과 (트랜지션)</h3>
+            <div class="grid grid-cols-2 gap-1.5" id="transitionGrid">
+              <button data-trans="fade" class="trans-btn px-2.5 py-2 rounded-xl text-xs font-medium bg-indigo-600/20 border border-indigo-500 text-indigo-200 transition">부드러운 페이드</button>
+              <button data-trans="zoom" class="trans-btn px-2.5 py-2 rounded-xl text-xs font-medium bg-studio-bg border border-studio-border text-slate-300 hover:border-indigo-400 transition">줌 트랜지션</button>
+              <button data-trans="slide" class="trans-btn px-2.5 py-2 rounded-xl text-xs font-medium bg-studio-bg border border-studio-border text-slate-300 hover:border-indigo-400 transition">슬라이드</button>
+              <button data-trans="cut" class="trans-btn px-2.5 py-2 rounded-xl text-xs font-medium bg-studio-bg border border-studio-border text-slate-300 hover:border-indigo-400 transition">하드 컷</button>
+            </div>
+            <div class="flex items-center justify-between text-xs text-slate-400 pt-1">
+              <span>전환 길이</span>
+              <span id="transDurVal" class="font-mono text-indigo-300">0.5초</span>
+            </div>
+            <input type="range" id="transDurSlider" min="0.1" max="1.2" step="0.1" value="0.5" class="w-full" />
+          </div>
+
+          <!-- Visual Effects Toggles -->
+          <div class="bg-studio-card/70 rounded-2xl p-3.5 border border-studio-border space-y-2.5">
+            <h3 class="text-xs font-bold text-slate-200 mb-1">🎨 영상 효과</h3>
+            <label class="flex items-center justify-between cursor-pointer py-1">
+              <span class="text-xs text-slate-300">비네팅 (가장자리 어둡게)</span>
+              <input type="checkbox" id="fxVignette" class="w-4 h-4 accent-indigo-500 rounded" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer py-1">
+              <span class="text-xs text-slate-300">시네마 레터박스 (2.35:1 영화 비율)</span>
+              <input type="checkbox" id="fxLetterbox" class="w-4 h-4 accent-indigo-500 rounded" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer py-1">
+              <span class="text-xs text-slate-300">필름 그레인 (감성 노이즈)</span>
+              <input type="checkbox" id="fxGrain" class="w-4 h-4 accent-indigo-500 rounded" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer py-1">
+              <span class="text-xs text-slate-300">자동 켄번즈 줌 (부드러운 움직임)</span>
+              <input type="checkbox" id="fxKenBurns" checked class="w-4 h-4 accent-indigo-500 rounded" />
+            </label>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: MUSIC & AUDIO ==================== -->
+        <section id="tab-music" class="tab-panel hidden space-y-5">
+          <!-- Built-in Procedural BGM -->
+          <div class="bg-studio-card/70 rounded-2xl p-3.5 border border-studio-border space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-slate-200">🎹 내장 자동 배경음악 (오프라인 작동)</h3>
+            </div>
+            <div class="grid grid-cols-1 gap-1.5" id="synthStyleGrid">
+              <button data-synth="none" class="synth-btn text-left px-3 py-2 rounded-xl text-xs font-medium bg-studio-bg border border-studio-border text-slate-300 hover:border-indigo-400 transition">🔇 없음 (음소거)</button>
+              <button data-synth="lofi" class="synth-btn text-left px-3 py-2 rounded-xl text-xs font-medium bg-indigo-600/20 border border-indigo-500 text-indigo-200 transition">☕ 감성 로파이 피아노</button>
+              <button data-synth="pop" class="synth-btn text-left px-3 py-2 rounded-xl text-xs font-medium bg-studio-bg border border-studio-border text-slate-300 hover:border-indigo-400 transition">✨ 경쾌한 팝 비트</button>
+              <button data-synth="cinematic" class="synth-btn text-left px-3 py-2 rounded-xl text-xs font-medium bg-studio-bg border border-studio-border text-slate-300 hover:border-indigo-400 transition">🌌 시네마틱 앰비언트</button>
+              <button data-synth="retro" class="synth-btn text-left px-3 py-2 rounded-xl text-xs font-medium bg-studio-bg border border-studio-border text-slate-300 hover:border-indigo-400 transition">🕹️ 레트로 신스웨이브</button>
+            </div>
+
+            <div class="pt-2 space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-300">음악 템포 (BPM)</span>
+                <span id="bpmVal" class="font-mono text-indigo-300">95 BPM</span>
+              </div>
+              <input type="range" id="bpmSlider" min="60" max="150" step="1" value="95" class="w-full" />
+            </div>
+          </div>
+
+          <!-- Custom BGM Upload -->
+          <div class="bg-studio-card/70 rounded-2xl p-3.5 border border-studio-border space-y-3">
+            <h3 class="text-xs font-bold text-slate-200">🎧 내 음악 파일 불러오기 (MP3 / WAV / M4A)</h3>
+            <button id="uploadBgmBtn" class="w-full py-2.5 rounded-xl bg-studio-bg hover:bg-studio-hover border border-dashed border-studio-border hover:border-indigo-400 text-xs font-medium text-slate-300 transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>
+              내 PC/기기에서 음악 선택
+            </button>
+
+            <div id="customBgmInfo" class="hidden bg-indigo-950/40 border border-indigo-500/30 rounded-xl p-2.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span id="customBgmName" class="text-xs text-indigo-200 font-medium truncate">music.mp3</span>
+                <button id="removeBgmBtn" class="text-[11px] px-2 py-0.5 rounded-lg bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 shrink-0">제거</button>
+              </div>
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>음악 시작 지점</span>
+                  <span id="bgmOffsetVal" class="font-mono text-indigo-300">0초</span>
+                </div>
+                <input type="range" id="bgmOffsetSlider" min="0" max="120" step="1" value="0" class="w-full" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Audio Mixer -->
+          <div class="bg-studio-card/70 rounded-2xl p-3.5 border border-studio-border space-y-3">
+            <h3 class="text-xs font-bold text-slate-200">🎚️ 오디오 믹서</h3>
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-300">배경음악 볼륨</span>
+                <span id="bgmVolVal" class="font-mono text-indigo-300">70%</span>
+              </div>
+              <input type="range" id="bgmVolSlider" min="0" max="100" value="70" class="w-full" />
+            </div>
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-300">원본 영상 소리 볼륨</span>
+                <span id="clipVolVal" class="font-mono text-indigo-300">80%</span>
+              </div>
+              <input type="range" id="clipVolSlider" min="0" max="100" value="80" class="w-full" />
+            </div>
+            <label class="flex items-center justify-between cursor-pointer pt-1">
+              <span class="text-xs text-slate-300">음악 시작/끝 부드럽게 페이드</span>
+              <input type="checkbox" id="audioFadeCheck" checked class="w-4 h-4 accent-indigo-500 rounded" />
+            </label>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3: SUBTITLES ==================== -->
+        <section id="tab-subtitle" class="tab-panel hidden space-y-5">
+          <!-- Selected Clip Subtitle -->
+          <div class="bg-studio-card/70 rounded-2xl p-3.5 border border-studio-border space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-slate-200">선택된 클립 자막</h3>
+              <span id="subClipBadge" class="text-[11px] font-mono text-indigo-300">클립 없음</span>
+            </div>
+            <textarea id="clipSubtitleInput" rows="2" placeholder="현재 클립에 표시할 자막을 입력하세요..." class="w-full bg-studio-bg border border-studio-border rounded-xl p-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 resize-none"></textarea>
+          </div>
+
+          <!-- Batch Subtitle Input -->
+          <div class="bg-studio-card/70 rounded-2xl p-3.5 border border-studio-border space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-slate-200">⚡ 일괄 자막 입력 (초고속)</h3>
+              <span class="text-[10px] text-slate-400">한 줄 = 클립 1개</span>
+            </div>
+            <textarea id="batchSubtitleInput" rows="4" placeholder="1번 클립 자막&#10;2번 클립 자막&#10;3번 클립 자막&#10;4번 클립 자막" class="w-full bg-studio-bg border border-studio-border rounded-xl p-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 resize-none leading-relaxed"></textarea>
+            <button id="applyBatchSubBtn" class="w-full py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-500/40 text-indigo-200 text-xs font-semibold transition">
+              순서대로 모든 클립에 자막 적용
+            </button>
+          </div>
+
+          <!-- Global Subtitle Styling -->
+          <div class="bg-studio-card/70 rounded-2xl p-3.5 border border-studio-border space-y-3">
+            <h3 class="text-xs font-bold text-slate-200">🎨 자막 디자인</h3>
+
+            <div class="grid grid-cols-2 gap-1.5" id="subStyleGrid">
+              <button data-substyle="shadow" class="substyle-btn px-2.5 py-2 rounded-xl text-xs font-medium bg-indigo-600/20 border border-indigo-500 text-indigo-200 transition">깔끔한 그림자</button>
+              <button data-substyle="box" class="substyle-btn px-2.5 py-2 rounded-xl text-xs font-medium bg-studio-bg border border-studio-border text-slate-300 transition">반투명 박스</button>
+              <button data-substyle="cinema" class="substyle-btn px-2.5 py-2 rounded-xl text-xs font-medium bg-studio-bg border border-studio-border text-slate-300 transition">영화 감성</button>
+              <button data-substyle="pop" class="substyle-btn px-2.5 py-2 rounded-xl text-xs font-medium bg-studio-bg border border-studio-border text-slate-300 transition">강조 포인트</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">글꼴</label>
+                <select id="subFontSelect" class="w-full bg-studio-bg border border-studio-border rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none">
+                  <option value='"Noto Sans KR", sans-serif'>고딕 (노토산스)</option>
+                  <option value='"Nanum Myeongjo", serif'>명조 (감성체)</option>
+                  <option value='"Jua", sans-serif'>주아 (귀여운체)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">애니메이션</label>
+                <select id="subAnimSelect" class="w-full bg-studio-bg border border-studio-border rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none">
+                  <option value="fade">부드러운 페이드</option>
+                  <option value="pop">통통 팝업</option>
+                  <option value="none">없음</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-300">글자 크기</span>
+                <span id="subSizeVal" class="font-mono text-indigo-300">42px</span>
+              </div>
+              <input type="range" id="subSizeSlider" min="20" max="80" value="42" class="w-full" />
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <div class="flex items-center gap-1 flex-1" id="subPosGroup">
+                <button data-pos="top" class="subpos-btn flex-1 py-1.5 rounded-lg text-[11px] bg-studio-bg border border-studio-border text-slate-400">상단</button>
+                <button data-pos="center" class="subpos-btn flex-1 py-1.5 rounded-lg text-[11px] bg-studio-bg border border-studio-border text-slate-400">중앙</button>
+                <button data-pos="bottom" class="subpos-btn flex-1 py-1.5 rounded-lg text-[11px] bg-indigo-600/20 border border-indigo-500 text-indigo-200">하단</button>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-[11px] text-slate-400">색상</span>
+                <input type="color" id="subColorPicker" value="#ffffff" class="w-7 h-7 rounded-lg bg-transparent border border-studio-border cursor-pointer" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 4: CLIP DETAIL ==================== -->
+        <section id="tab-clip" class="tab-panel hidden space-y-4">
+          <div id="noClipSelectedMsg" class="text-center py-10 text-xs text-slate-400">
+            아래 스토리보드에서 편집할 클립을 선택하세요.
+          </div>
+
+          <div id="clipDetailControls" class="hidden space-y-4">
+            <div class="flex items-center justify-between bg-studio-card/70 rounded-xl px-3.5 py-2.5 border border-studio-border">
+              <div class="truncate">
+                <span id="detailClipIndex" class="text-xs font-bold text-indigo-400 mr-1.5">#1</span>
+                <span id="detailClipName" class="text-xs text-slate-200 font-medium">clip.mp4</span>
+              </div>
+              <span id="detailClipType" class="text-[10px] px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 shrink-0">사진</span>
+            </div>
+
+            <!-- Duration & Trim -->
+            <div class="bg-studio-card/70 rounded-2xl p-3.5 border border-studio-border space-y-3">
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-slate-300">클립 재생 길이</span>
+                  <span id="detailDurVal" class="font-mono text-indigo-300">2.5초</span>
+                </div>
+                <input type="range" id="detailDurSlider" min="0.5" max="15" step="0.1" value="2.5" class="w-full" />
+              </div>
+
+              <div id="videoOnlyControls" class="space-y-3 pt-2 border-t border-studio-border/60">
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="text-slate-300">영상 시작 지점 (트림)</span>
+                    <span id="detailTrimVal" class="font-mono text-indigo-300">0.0초</span>
+                  </div>
+                  <input type="range" id="detailTrimSlider" min="0" max="10" step="0.1" value="0" class="w-full" />
+                </div>
+
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="text-slate-300">재생 배속</span>
+                    <span id="detailSpeedVal" class="font-mono text-indigo-300">1.0x</span>
+                  </div>
+                  <input type="range" id="detailSpeedSlider" min="0.5" max="2.0" step="0.1" value="1.0" class="w-full" />
+                </div>
+
+                <label class="flex items-center justify-between cursor-pointer pt-1">
+                  <span class="text-xs text-slate-300">이 클립 소리 음소거</span>
+                  <input type="checkbox" id="detailMuteCheck" class="w-4 h-4 accent-indigo-500 rounded" />
+                </label>
+              </div>
+            </div>
+
+            <!-- Fit Mode -->
+            <div class="bg-studio-card/70 rounded-2xl p-3.5 border border-studio-border space-y-2">
+              <h4 class="text-xs font-bold text-slate-200">화면 맞춤 방식</h4>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button data-fit="cover" class="fit-btn py-2 rounded-xl text-xs font-medium bg-indigo-600/20 border border-indigo-500 text-indigo-200">화면 꽉 채우기</button>
+                <button data-fit="contain" class="fit-btn py-2 rounded-xl text-xs font-medium bg-studio-bg border border-studio-border text-slate-300">전체 보기 (여백)</button>
+              </div>
+            </div>
+
+            <!-- Individual Color Overrides -->
+            <div class="bg-studio-card/70 rounded-2xl p-3.5 border border-studio-border space-y-3">
+              <div class="flex items-center justify-between">
+                <h4 class="text-xs font-bold text-slate-200">개별 색감 보정</h4>
+                <button id="resetClipColorBtn" class="text-[11px] text-indigo-400 hover:text-indigo-300">초기화</button>
+              </div>
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>밝기</span><span id="detailBrightVal" class="font-mono">100%</span>
+                </div>
+                <input type="range" id="detailBrightSlider" min="50" max="150" value="100" class="w-full" />
+              </div>
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>대비</span><span id="detailContrastVal" class="font-mono">100%</span>
+                </div>
+                <input type="range" id="detailContrastSlider" min="50" max="150" value="100" class="w-full" />
+              </div>
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>채도</span><span id="detailSatVal" class="font-mono">100%</span>
+                </div>
+                <input type="range" id="detailSatSlider" min="0" max="200" value="100" class="w-full" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==================== BOTTOM STORYBOARD / TIMELINE ==================== -->
+  <footer class="h-44 sm:h-48 shrink-0 bg-studio-panel border-t border-studio-border flex flex-col z-20">
+    <div class="px-4 py-2 border-b border-studio-border/60 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-bold text-slate-200">🎞️ 스토리보드 (순서대로 재생)</span>
+        <span class="hidden sm:inline text-[11px] text-slate-500">드래그하거나 ◀ ▶ 버튼으로 순서를 쉽게 바꿀 수 있어요</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="clearAllClipsBtn" class="text-[11px] text-slate-400 hover:text-rose-400 transition px-2 py-1 rounded-lg hover:bg-studio-hover">전체 비우기</button>
+        <button id="addMediaBtn" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+          미디어 추가
+        </button>
+      </div>
+    </div>
+
+    <!-- Horizontal Clip Strip -->
+    <div id="storyboardList" class="flex-1 overflow-x-auto overflow-y-hidden px-4 py-2.5 flex items-center gap-3">
+      <!-- Add Card Placeholder -->
+      <button id="storyboardAddCard" class="w-28 h-28 shrink-0 rounded-2xl border-2 border-dashed border-studio-border hover:border-indigo-400 bg-studio-bg/50 hover:bg-studio-card/80 flex flex-col items-center justify-center gap-1.5 text-slate-400 hover:text-indigo-300 transition">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+        <span class="text-[11px] font-semibold">영상/사진 추가</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- ==================== EXPORT PROGRESS MODAL ==================== -->
+  <div id="exportModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-studio-panel border border-studio-border rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-indigo-500/20 flex items-center justify-center text-indigo-400 shrink-0">
+          <svg class="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-white">영상을 렌더링하고 있어요</h3>
+          <p id="exportFormatInfo" class="text-xs text-slate-400">실시간 고화질 인코딩 중...</p>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span id="exportPercent" class="font-bold text-indigo-300 font-mono">0%</span>
+          <span id="exportTimeInfo" class="text-slate-400 font-mono">00:00 / 00:00</span>
+        </div>
+        <div class="w-full h-3 bg-studio-bg rounded-full overflow-hidden border border-studio-border">
+          <div id="exportProgressBar" class="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 transition-all duration-150" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <p class="text-[11px] text-slate-400 leading-relaxed">
+        브라우저 탭을 닫지 말고 잠시만 기다려 주세요. 완료되면 영상 파일이 자동으로 다운로드됩니다.
+      </p>
+
+      <div class="flex justify-end">
+        <button id="cancelExportBtn" class="px-4 py-2 rounded-xl bg-studio-card hover:bg-rose-500/20 border border-studio-border hover:border-rose-500/40 text-xs font-semibold text-slate-300 hover:text-rose-300 transition">
+          내보내기 취소
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-52 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. MOOD PRESETS & CONFIGURATION
+      // =========================================================================
+      const MOOD_PRESETS = {
+        clean: {
+          id: 'clean',
+          name: '원본 클린',
+          icon: '✨',
+          desc: '선명하고 깔끔한 기본 톤',
+          filter: { brightness: 102, contrast: 104, saturate: 105, sepia: 0, hue: 0 },
+          tint: null,
+          vignette: false,
+          letterbox: false,
+          grain: false,
+          transition: 'fade',
+          tempo: 2.5,
+          subStyle: 'shadow',
+          synth: 'lofi',
+          bpm: 95
+        },
+        film: {
+          id: 'film',
+          name: '감성 필름',
+          icon: '🎞️',
+          desc: '따뜻한 아날로그 필름 색감',
+          filter: { brightness: 103, contrast: 108, saturate: 92, sepia: 22, hue: -4 },
+          tint: 'rgba(255, 196, 140, 0.08)',
+          vignette: true,
+          letterbox: false,
+          grain: true,
+          transition: 'fade',
+          tempo: 3.2,
+          subStyle: 'cinema',
+          synth: 'lofi',
+          bpm: 84
+        },
+        cinematic: {
+          id: 'cinematic',
+          name: '시네마틱 다크',
+          icon: '🎬',
+          desc: '영화관 같은 묵직한 대비',
+          filter: { brightness: 94, contrast: 122, saturate: 88, sepia: 8, hue: -8 },
+          tint: 'rgba(15, 45, 75, 0.14)',
+          vignette: true,
+          letterbox: true,
+          grain: true,
+          transition: 'fade',
+          tempo: 3.5,
+          subStyle: 'cinema',
+          synth: 'cinematic',
+          bpm: 74
+        },
+        vlog: {
+          id: 'vlog',
+          name: '경쾌한 브이로그',
+          icon: '☀️',
+          desc: '화사하고 생동감 넘치는 톤',
+          filter: { brightness: 108, contrast: 106, saturate: 122, sepia: 4, hue: 0 },
+          tint: 'rgba(255, 240, 200, 0.05)',
+          vignette: false,
+          letterbox: false,
+          grain: false,
+          transition: 'zoom',
+          tempo: 1.6,
+          subStyle: 'pop',
+          synth: 'pop',
+          bpm: 118
+        },
+        retro: {
+          id: 'retro',
+          name: '레트로 빈티지',
+          icon: '📼',
+          desc: '90년대 감성 빈티지 무드',
+          filter: { brightness: 98, contrast: 114, saturate: 82, sepia: 34, hue: 6 },
+          tint: 'rgba(180, 120, 220, 0.09)',
+          vignette: true,
+          letterbox: false,
+          grain: true,
+          transition: 'slide',
+          tempo: 2.0,
+          subStyle: 'box',
+          synth: 'retro',
+          bpm: 108
+        },
+        cool: {
+          id: 'cool',
+          name: '시원한 쿨톤',
+          icon: '❄️',
+          desc: '청량하고 세련된 블루 톤',
+          filter: { brightness: 104, contrast: 110, saturate: 108, sepia: 0, hue: -14 },
+          tint: 'rgba(90, 175, 255, 0.10)',
+          vignette: false,
+          letterbox: false,
+          grain: false,
+          transition: 'zoom',
+          tempo: 1.8,
+          subStyle: 'shadow',
+          synth: 'pop',
+          bpm: 112
+        }
+      };
+
+      const SYNTH_NAMES = {
+        none: '음소거',
+        lofi: '감성 로파이 피아노',
+        pop: '경쾌한 팝 비트',
+        cinematic: '시네마틱 앰비언트',
+        retro: '레트로 신스웨이브'
+      };
+
+      // =========================================================================
+      // 2. CENTRALIZED APPLICATION STATE
+      // =========================================================================
+      const state = {
+        clips: [],
+        selectedClipId: null,
+        aspectRatio: '16:9',
+        resolution: 720,
+
+        moodId: 'clean',
+        tempoDuration: 2.5,
+        transitionType: 'fade',
+        transitionDuration: 0.5,
+
+        effects: {
+          vignette: false,
+          letterbox: false,
+          grain: false,
+          kenBurns: true
+        },
+
+        audio: {
+          synthStyle: 'lofi',
+          bpm: 95,
+          customBgmUrl: null,
+          customBgmName: '',
+          customBgmOffset: 0,
+          bgmVolume: 0.7,
+          clipVolume: 0.8,
+          fadeInOut: true
+        },
+
+        subtitle: {
+          style: 'shadow',
+          font: '"Noto Sans KR", sans-serif',
+          size: 42,
+          position: 'bottom',
+          color: '#ffffff',
+          animation: 'fade'
+        },
+
+        // Playback state
+        isPlaying: false,
+        currentTime: 0,
+        totalDuration: 0,
+        lastFrameTs: 0,
+        isExporting: false,
+        exportCancelled: false
+      };
+
+      // =========================================================================
+      // 3. DOM REFERENCES
+      // =========================================================================
+      const dom = {
+        mediaFileInput: document.getElementById('mediaFileInput'),
+        bgmFileInput: document.getElementById('bgmFileInput'),
+        dropOverlay: document.getElementById('dropOverlay'),
+        emptyState: document.getElementById('emptyState'),
+        canvasWrapper: document.getElementById('canvasWrapper'),
+        previewCanvas: document.getElementById('previewCanvas'),
+        previewMoodBadge: document.getElementById('previewMoodBadge'),
+        timelineScrubber: document.getElementById('timelineScrubber'),
+        currentTimeLabel: document.getElementById('currentTimeLabel'),
+        totalTimeLabel: document.getElementById('totalTimeLabel'),
+        clipCountBadge: document.getElementById('clipCountBadge'),
+        bgmStatusBadge: document.getElementById('bgmStatusBadge'),
+        playPauseBtn: document.getElementById('playPauseBtn'),
+        playIcon: document.getElementById('playIcon'),
+        pauseIcon: document.getElementById('pauseIcon'),
+        playPauseText: document.getElementById('playPauseText'),
+        restartBtn: document.getElementById('restartBtn'),
+        storyboardList: document.getElementById('storyboardList'),
+        storyboardAddCard: document.getElementById('storyboardAddCard'),
+        moodPresetGrid: document.getElementById('moodPresetGrid'),
+        tempoSlider: document.getElementById('tempoSlider'),
+        tempoDurationVal: document.getElementById('tempoDurationVal'),
+        transDurSlider: document.getElementById('transDurSlider'),
+        transDurVal: document.getElementById('transDurVal'),
+        fxVignette: document.getElementById('fxVignette'),
+        fxLetterbox: document.getElementById('fxLetterbox'),
+        fxGrain: document.getElementById('fxGrain'),
+        fxKenBurns: document.getElementById('fxKenBurns'),
+        bpmSlider: document.getElementById('bpmSlider'),
+        bpmVal: document.getElementById('bpmVal'),
+        customBgmInfo: document.getElementById('customBgmInfo'),
+        customBgmName: document.getElementById('customBgmName'),
+        bgmOffsetSlider: document.getElementById('bgmOffsetSlider'),
+        bgmOffsetVal: document.getElementById('bgmOffsetVal'),
+        bgmVolSlider: document.getElementById('bgmVolSlider'),
+        bgmVolVal: document.getElementById('bgmVolVal'),
+        clipVolSlider: document.getElementById('clipVolSlider'),
+        clipVolVal: document.getElementById('clipVolVal'),
+        audioFadeCheck: document.getElementById('audioFadeCheck'),
+        subClipBadge: document.getElementById('subClipBadge'),
+        clipSubtitleInput: document.getElementById('clipSubtitleInput'),
+        batchSubtitleInput: document.getElementById('batchSubtitleInput'),
+        subFontSelect: document.getElementById('subFontSelect'),
+        subAnimSelect: document.getElementById('subAnimSelect'),
+        subSizeSlider: document.getElementById('subSizeSlider'),
+        subSizeVal: document.getElementById('subSizeVal'),
+        subColorPicker: document.getElementById('subColorPicker'),
+        noClipSelectedMsg: document.getElementById('noClipSelectedMsg'),
+        clipDetailControls: document.getElementById('clipDetailControls'),
+        detailClipIndex: document.getElementById('detailClipIndex'),
+        detailClipName: document.getElementById('detailClipName'),
+        detailClipType: document.getElementById('detailClipType'),
+        detailDurSlider: document.getElementById('detailDurSlider'),
+        detailDurVal: document.getElementById('detailDurVal'),
+        videoOnlyControls: document.getElementById('videoOnlyControls'),
+        detailTrimSlider: document.getElementById('detailTrimSlider'),
+        detailTrimVal: document.getElementById('detailTrimVal'),
+        detailSpeedSlider: document.getElementById('detailSpeedSlider'),
+        detailSpeedVal: document.getElementById('detailSpeedVal'),
+        detailMuteCheck: document.getElementById('detailMuteCheck'),
+        detailBrightSlider: document.getElementById('detailBrightSlider'),
+        detailBrightVal: document.getElementById('detailBrightVal'),
+        detailContrastSlider: document.getElementById('detailContrastSlider'),
+        detailContrastVal: document.getElementById('detailContrastVal'),
+        detailSatSlider: document.getElementById('detailSatSlider'),
+        detailSatVal: document.getElementById('detailSatVal'),
+        exportModal: document.getElementById('exportModal'),
+        exportFormatInfo: document.getElementById('exportFormatInfo'),
+        exportPercent: document.getElementById('exportPercent'),
+        exportTimeInfo: document.getElementById('exportTimeInfo'),
+        exportProgressBar: document.getElementById('exportProgressBar'),
+        cancelExportBtn: document.getElementById('cancelExportBtn'),
+        toastContainer: document.getElementById('toastContainer')
+      };
+
+      const ctx = dom.previewCanvas.getContext('2d', { alpha: false });
+
+      // Pre-generate film grain pattern canvas for fast 30fps rendering
+      const grainCanvas = document.createElement('canvas');
+      grainCanvas.width = 160;
+      grainCanvas.height = 160;
+      const grainCtx = grainCanvas.getContext('2d');
+      function refreshGrainPattern() {
+        const imgData = grainCtx.createImageData(160, 160);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const v = (Math.random() * 255) | 0;
+          d[i] = v; d[i + 1] = v; d[i + 2] = v;
+          d[i + 3] = 22;
+        }
+        grainCtx.putImageData(imgData, 0, 0);
+      }
+      refreshGrainPattern();
+
+      // =========================================================================
+      // 4. UTILITY HELPERS
+      // =========================================================================
+      function uid() {
+        return 'c_' + Math.random().toString(36).slice(2, 10);
+      }
+
+      function formatTime(sec) {
+        const s = Math.max(0, sec || 0);
+        const mins = Math.floor(s / 60);
+        const secs = Math.floor(s % 60);
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+
+      function showToast(message) {
+        const el = document.createElement('div');
+        el.className = 'toast-anim px-4 py-2.5 rounded-2xl bg-studio-card/95 border border-indigo-500/40 text-xs sm:text-sm font-medium text-white shadow-2xl whitespace-nowrap';
+        el.textContent = message;
+        dom.toastContainer.innerHTML = '';
+        dom.toastContainer.appendChild(el);
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s';
+          setTimeout(() => el.remove(), 260);
+        }, 2600);
+      }
+
+      function getCanvasDimensions() {
+        const res = Number(state.resolution) || 720;
+        if (state.aspectRatio === '9:16') {
+          return res === 1080 ? { w: 1080, h: 1920 } : { w: 720, h: 1280 };
+        }
+        if (state.aspectRatio === '1:1') {
+          return res === 1080 ? { w: 1080, h: 1080 } : { w: 720, h: 720 };
+        }
+        return res === 1080 ? { w: 1920, h: 1080 } : { w: 1280, h: 720 };
+      }
+
+      function updateCanvasResolution() {
+        const { w, h } = getCanvasDimensions();
+        dom.previewCanvas.width = w;
+        dom.previewCanvas.height = h;
+        renderFrame(state.currentTime);
+      }
+
+      function recalculateTimeline() {
+        let t = 0;
+        for (const clip of state.clips) {
+          clip.startTime = t;
+          t += clip.duration;
+          clip.endTime = t;
+        }
+        state.totalDuration = t;
+        dom.timelineScrubber.max = Math.max(0.01, t);
+        dom.totalTimeLabel.textContent = formatTime(t);
+        dom.clipCountBadge.textContent = `클립 ${state.clips.length}개`;
+
+        if (state.currentTime > t) {
+          state.currentTime = Math.max(0, t - 0.01);
+        }
+
+        const hasClips = state.clips.length > 0;
+        dom.emptyState.classList.toggle('hidden', hasClips);
+        dom.canvasWrapper.classList.toggle('hidden', !hasClips);
+      }
+
+      // =========================================================================
+      // 5. UNIFIED WEB AUDIO ENGINE (BGM SYNTH + CUSTOM BGM + VIDEO AUDIO)
+      // =========================================================================
+      class AudioEngine {
+        constructor() {
+          this.ctx = null;
+          this.masterGain = null;
+          this.bgmGain = null;
+          this.clipGain = null;
+          this.exportDest = null;
+          this.sourceCache = new WeakMap();
+
+          this.customAudioEl = new Audio();
+          this.customAudioEl.crossOrigin = 'anonymous';
+          this.customAudioEl.loop = true;
+
+          this.synthTimer = null;
+          this.synthStep = 0;
+          this.nextNoteTime = 0;
+        }
+
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+            this.masterGain = this.ctx.createGain();
+            this.bgmGain = this.ctx.createGain();
+            this.clipGain = this.ctx.createGain();
+            this.exportDest = this.ctx.createMediaStreamDestination();
+
+            this.bgmGain.connect(this.masterGain);
+            this.clipGain.connect(this.masterGain);
+            this.masterGain.connect(this.ctx.destination);
+            this.masterGain.connect(this.exportDest);
+
+            this.connectMediaElement(this.customAudioEl, this.bgmGain);
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+          this.updateVolumes();
+        }
+
+        connectMediaElement(el, targetGain) {
+          if (!this.ctx || !el) return;
+          if (!this.sourceCache.has(el)) {
+            try {
+              const src = this.ctx.createMediaElementSource(el);
+              src.connect(targetGain);
+              this.sourceCache.set(el, src);
+            } catch (e) {
+              console.warn('MediaElementSource attach skipped:', e);
+            }
+          }
+        }
+
+        updateVolumes(fadeFactor = 1) {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          this.bgmGain.gain.setTargetAtTime(state.audio.bgmVolume * fadeFactor, now, 0.04);
+          this.clipGain.gain.setTargetAtTime(state.audio.clipVolume, now, 0.04);
+        }
+
+        startPlayback(timelineTime) {
+          this.init();
+          this.stopPlayback();
+
+          if (state.audio.customBgmUrl) {
+            this.customAudioEl.currentTime = (state.audio.customBgmOffset + timelineTime) % (this.customAudioEl.duration || 9999);
+            this.customAudioEl.play().catch(() => {});
+          } else if (state.audio.synthStyle !== 'none') {
+            this.startSynth();
+          }
+        }
+
+        stopPlayback() {
+          if (this.synthTimer) {
+            clearInterval(this.synthTimer);
+            this.synthTimer = null;
+          }
+          if (!this.customAudioEl.paused) {
+            this.customAudioEl.pause();
+          }
+        }
+
+        // Procedural Web Audio Synthesizer
+        startSynth() {
+          if (!this.ctx) return;
+          this.synthStep = 0;
+          this.nextNoteTime = this.ctx.currentTime + 0.05;
+
+          const schedule = () => {
+            if (!state.isPlaying && !state.isExporting) return;
+            const style = state.audio.synthStyle;
+            if (style === 'none') return;
+
+            const stepDur = 60 / state.audio.bpm / 2; // eighth notes
+            while (this.nextNoteTime < this.ctx.currentTime + 0.15) {
+              this.triggerSynthStep(style, this.synthStep, this.nextNoteTime, stepDur);
+              this.nextNoteTime += stepDur;
+              this.synthStep = (this.synthStep + 1) % 32;
+            }
+          };
+
+          this.synthTimer = setInterval(schedule, 35);
+        }
+
+        triggerSynthStep(style, step, time, stepDur) {
+          const ctx = this.ctx;
+          const out = this.bgmGain;
+
+          if (style === 'lofi') {
+            // Warm Rhodes-like chords every 8 steps
+            const chords = [
+              [261.63, 329.63, 392.00, 493.88], // Cmaj7
+              [220.00, 261.63, 329.63, 392.00], // Am7
+              [174.61, 220.00, 261.63, 329.63], // Fmaj7
+              [196.00, 246.94, 293.66, 349.23]  // G7
+            ];
+            if (step % 8 === 0) {
+              const chord = chords[Math.floor(step / 8) % 4];
+              chord.forEach((freq, idx) => {
+                this.playTone(freq, time + idx * 0.02, stepDur * 7.5, 'triangle', 0.075, out, 900);
+              });
+            }
+            // Soft Kick & Hat
+            if (step % 8 === 0 || step % 8 === 5) this.playKick(time, 0.22, out);
+            if (step % 4 === 2) this.playHat(time, 0.04, out);
+          } else if (style === 'pop') {
+            const bass = [130.81, 164.81, 174.61, 196.00];
+            const chord = [
+              [261.63, 329.63, 392.00],
+              [329.63, 392.00, 493.88],
+              [349.23, 440.00, 523.25],
+              [392.00, 493.88, 587.33]
+            ];
+            const bar = Math.floor(step / 8) % 4;
+            if (step % 2 === 0) {
+              this.playTone(bass[bar], time, stepDur * 1.4, 'sawtooth', 0.07, out, 500);
+            }
+            if (step % 4 === 0 || step % 8 === 3) {
+              chord[bar].forEach(f => this.playTone(f, time, stepDur * 1.8, 'triangle', 0.06, out, 2200));
+            }
+            if (step % 4 === 0) this.playKick(time, 0.30, out);
+            if (step % 2 === 1) this.playHat(time, 0.06, out);
+          } else if (style === 'cinematic') {
+            const pads = [
+              [130.81, 196.00, 246.94, 329.63],
+              [110.00, 164.81, 220.00, 261.63]
+            ];
+            if (step % 16 === 0) {
+              const pad = pads[Math.floor(step / 16) % 2];
+              pad.forEach(f => this.playPad(f, time, stepDur * 16, 0.08, out));
+            }
+            if (step % 16 === 0) this.playKick(time, 0.18, out);
+          } else if (style === 'retro') {
+            const arp = [220.00, 261.63, 329.63, 392.00, 329.63, 261.63, 293.66, 349.23];
+            const note = arp[step % 8];
+            this.playTone(note, time, stepDur * 0.85, 'sawtooth', 0.06, out, 1600);
+            if (step % 4 === 0) this.playKick(time, 0.28, out);
+            if (step % 8 === 4) this.playHat(time, 0.11, out);
+          }
+        }
+
+        playTone(freq, time, dur, type, vol, dest, cutoff = 1800) {
+          const osc = this.ctx.createOscillator();
+          const filter = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, time);
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(cutoff, time);
+
+          gain.gain.setValueAtTime(0.001, time);
+          gain.gain.linearRampToValueAtTime(vol, time + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(dest);
+
+          osc.start(time);
+          osc.stop(time + dur + 0.02);
+        }
+
+        playPad(freq, time, dur, vol, dest) {
+          const osc = this.ctx.createOscillator();
+          const filter = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, time);
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(700, time);
+
+          gain.gain.setValueAtTime(0.001, time);
+          gain.gain.linearRampToValueAtTime(vol, time + dur * 0.35);
+          gain.gain.linearRampToValueAtTime(0.001, time + dur);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(dest);
+          osc.start(time);
+          osc.stop(time + dur + 0.05);
+        }
+
+        playKick(time, vol, dest) {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.frequency.setValueAtTime(125, time);
+          osc.frequency.exponentialRampToValueAtTime(36, time + 0.12);
+          gain.gain.setValueAtTime(vol, time);
+          gain.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
+          osc.connect(gain);
+          gain.connect(dest);
+          osc.start(time);
+          osc.stop(time + 0.16);
+        }
+
+        playHat(time, vol, dest) {
+          const bufferSize = this.ctx.sampleRate * 0.04;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'highpass';
+          filter.frequency.setValueAtTime(6500, time);
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(vol, time);
+          gain.gain.exponentialRampToValueAtTime(0.001, time + 0.04);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(dest);
+          noise.start(time);
+        }
+      }
+
+      const audioEngine = new AudioEngine();
+
+      // =========================================================================
+      // 6. MEDIA IMPORT & DEMO GENERATOR
+      // =========================================================================
+      async function handleMediaFiles(fileList) {
+        const files = Array.from(fileList).filter(f => f.type.startsWith('video/') || f.type.startsWith('image/'));
+        if (!files.length) return;
+
+        for (const file of files) {
+          const url = URL.createObjectURL(file);
+          if (file.type.startsWith('image/')) {
+            await addImageClip(file.name, url);
+          } else {
+            await addVideoClip(file.name, url);
+          }
+        }
+
+        recalculateTimeline();
+        if (!state.selectedClipId && state.clips.length > 0) {
+          selectClip(state.clips[0].id);
+        }
+        renderStoryboard();
+        renderFrame(state.currentTime);
+        showToast(`${files.length}개의 미디어를 추가했어요!`);
+      }
+
+      function addImageClip(name, url, subtitle = '') {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            const clip = {
+              id: uid(),
+              type: 'image',
+              name,
+              url,
+              element: img,
+              thumbUrl: url,
+              duration: state.tempoDuration,
+              naturalDuration: 15,
+              trimStart: 0,
+              speed: 1.0,
+              fit: 'cover',
+              muted: false,
+              subtitle,
+              brightness: 100,
+              contrast: 100,
+              saturate: 100
+            };
+            state.clips.push(clip);
+            resolve(clip);
+          };
+          img.onerror = () => resolve(null);
+          img.src = url;
+        });
+      }
+
+      function addVideoClip(name, url) {
+        return new Promise((resolve) => {
+          const video = document.createElement('video');
+          video.src = url;
+          video.crossOrigin = 'anonymous';
+          video.playsInline = true;
+          video.preload = 'auto';
+
+          video.onloadedmetadata = () => {
+            const natDur = Math.max(0.5, video.duration || 3);
+            // Capture thumbnail
+            video.currentTime = Math.min(0.2, natDur / 2);
+            video.onseeked = () => {
+              video.onseeked = null;
+              const tCanvas = document.createElement('canvas');
+              tCanvas.width = 240;
+              tCanvas.height = 135;
+              const tCtx = tCanvas.getContext('2d');
+              tCtx.drawImage(video, 0, 0, 240, 135);
+              const thumbUrl = tCanvas.toDataURL('image/jpeg', 0.7);
+
+              const clip = {
+                id: uid(),
+                type: 'video',
+                name,
+                url,
+                element: video,
+                thumbUrl,
+                duration: Math.min(natDur, Math.max(state.tempoDuration, 3.0)),
+                naturalDuration: natDur,
+                trimStart: 0,
+                speed: 1.0,
+                fit: 'cover',
+                muted: false,
+                subtitle: '',
+                brightness: 100,
+                contrast: 100,
+                saturate: 100
+              };
+              state.clips.push(clip);
+              resolve(clip);
+            };
+          };
+          video.onerror = () => resolve(null);
+        });
+      }
+
+      // Procedural Demo Scenes Generator
+      async function loadDemoProject() {
+        pausePlayback();
+        state.clips = [];
+        state.selectedClipId = null;
+
+        const scenes = [
+          {
+            name: '노을 지는 바다.png',
+            subtitle: '잠시 멈춰 서서 바라본 오늘의 노을',
+            draw: (c, w, h) => {
+              const g = c.createLinearGradient(0, 0, 0, h);
+              g.addColorStop(0, '#1e1b4b');
+              g.addColorStop(0.45, '#db2777');
+              g.addColorStop(0.7, '#f97316');
+              g.addColorStop(1, '#0f172a');
+              c.fillStyle = g; c.fillRect(0, 0, w, h);
+              // Sun
+              const sg = c.createRadialGradient(w * 0.5, h * 0.58, 10, w * 0.5, h * 0.58, 180);
+              sg.addColorStop(0, '#fef08a');
+              sg.addColorStop(0.4, 'rgba(251, 146, 60, 0.7)');
+              sg.addColorStop(1, 'rgba(251, 146, 60, 0)');
+              c.fillStyle = sg; c.fillRect(0, 0, w, h);
+              // Ocean horizon
+              c.fillStyle = '#0f172a';
+              c.fillRect(0, h * 0.68, w, h * 0.32);
+              // Shimmer lines
+              c.fillStyle = 'rgba(253, 224, 71, 0.35)';
+              for (let i = 0; i < 18; i++) {
+                const y = h * 0.70 + i * 12;
+                const rw = 220 - i * 9;
+                c.fillRect(w * 0.5 - rw / 2 + Math.sin(i) * 20, y, rw, 3);
+              }
+            }
+          },
+          {
+            name: '네온 시티 드라이브.png',
+            subtitle: '화려한 도시의 밤, 우리만의 플레이리스트',
+            draw: (c, w, h) => {
+              const g = c.createLinearGradient(0, 0, w, h);
+              g.addColorStop(0, '#090d16');
+              g.addColorStop(0.5, '#1e1b4b');
+              g.addColorStop(1, '#3b0764');
+              c.fillStyle = g; c.fillRect(0, 0, w, h);
+              // Skyline silhouettes
+              c.fillStyle = '#0b0f19';
+              for (let i = 0; i < 16; i++) {
+                const bw = w / 14;
+                const bh = 160 + ((i * 73) % 240);
+                c.fillRect(i * (bw * 0.9), h - bh, bw, bh);
+                // Neon windows
+                c.fillStyle = i % 2 === 0 ? 'rgba(56, 189, 248, 0.55)' : 'rgba(232, 121, 249, 0.55)';
+                for (let wy = h - bh + 20; wy < h - 30; wy += 24) {
+                  c.fillRect(i * (bw * 0.9) + 12, wy, bw - 24, 6);
+                }
+                c.fillStyle = '#0b0f19';
+              }
+              // Bokeh circles
+              const colors = ['rgba(56,189,248,0.22)', 'rgba(236,72,153,0.22)', 'rgba(167,139,250,0.22)'];
+              for (let i = 0; i < 15; i++) {
+                c.fillStyle = colors[i % 3];
+                c.beginPath();
+                c.arc((i * 117) % w, (i * 89) % (h * 0.6), 25 + (i % 4) * 18, 0, Math.PI * 2);
+                c.fill();
+              }
+            }
+          },
+          {
+            name: '따뜻한 아침 카페.png',
+            subtitle: '향긋한 커피 한 잔과 여유로운 시작',
+            draw: (c, w, h) => {
+              const g = c.createLinearGradient(0, 0, w, h);
+              g.addColorStop(0, '#451a03');
+              g.addColorStop(0.5, '#92400e');
+              g.addColorStop(1, '#d97706');
+              c.fillStyle = g; c.fillRect(0, 0, w, h);
+              // Warm sunlight rays
+              c.fillStyle = 'rgba(254, 243, 199, 0.14)';
+              c.beginPath();
+              c.moveTo(w * 0.2, 0); c.lineTo(w * 0.55, 0);
+              c.lineTo(w * 0.9, h); c.lineTo(w * 0.45, h);
+              c.closePath(); c.fill();
+              // Coffee cup silhouette
+              c.fillStyle = '#fef3c7';
+              c.beginPath();
+              c.arc(w * 0.5, h * 0.54, 110, 0, Math.PI * 2);
+              c.fill();
+              c.fillStyle = '#78350f';
+              c.beginPath();
+              c.arc(w * 0.5, h * 0.54, 92, 0, Math.PI * 2);
+              c.fill();
+              // Latte art heart
+              c.fillStyle = '#fde68a';
+              c.beginPath();
+              c.arc(w * 0.47, h * 0.52, 24, 0, Math.PI * 2);
+              c.arc(w * 0.53, h * 0.52, 24, 0, Math.PI * 2);
+              c.fill();
+            }
+          },
+          {
+            name: '별이 빛나는 밤산.png',
+            subtitle: 'VibeCut으로 완성하는 나만의 감성 영상',
+            draw: (c, w, h) => {
+              const g = c.createLinearGradient(0, 0, 0, h);
+              g.addColorStop(0, '#020617');
+              g.addColorStop(0.6, '#1e3a8a');
+              g.addColorStop(1, '#0f172a');
+              c.fillStyle = g; c.fillRect(0, 0, w, h);
+              // Stars
+              c.fillStyle = '#ffffff';
+              for (let i = 0; i < 90; i++) {
+                c.globalAlpha = 0.3 + ((i * 17) % 70) / 100;
+                c.beginPath();
+                c.arc((i * 137) % w, (i * 67) % (h * 0.65), (i % 3) + 1, 0, Math.PI * 2);
+                c.fill();
+              }
+              c.globalAlpha = 1;
+              // Mountains
+              c.fillStyle = '#0f172a';
+              c.beginPath();
+              c.moveTo(0, h); c.lineTo(w * 0.25, h * 0.55); c.lineTo(w * 0.5, h * 0.72);
+              c.lineTo(w * 0.78, h * 0.48); c.lineTo(w, h * 0.75); c.lineTo(w, h);
+              c.closePath(); c.fill();
+            }
+          }
+        ];
+
+        const off = document.createElement('canvas');
+        off.width = 1280;
+        off.height = 720;
+        const octx = off.getContext('2d');
+
+        for (const sc of scenes) {
+          sc.draw(octx, 1280, 720);
+          const url = off.toDataURL('image/jpeg', 0.9);
+          await addImageClip(sc.name, url, sc.subtitle);
+        }
+
+        applyMoodPreset('film', false);
+        recalculateTimeline();
+        selectClip(state.clips[0].id);
+        renderStoryboard();
+        state.currentTime = 0;
+        renderFrame(0);
+        showToast('샘플 4개 장면을 불러왔어요! 재생 버튼을 눌러보세요.');
+      }
+
+      // =========================================================================
+      // 7. CANVAS RENDERING ENGINE
+      // =========================================================================
+      function getClipAtTime(t) {
+        if (!state.clips.length) return null;
+        for (let i = 0; i < state.clips.length; i++) {
+          const c = state.clips[i];
+          if (t >= c.startTime && t < c.endTime) {
+            return { clip: c, index: i, localTime: t - c.startTime };
+          }
+        }
+        const lastIdx = state.clips.length - 1;
+        const last = state.clips[lastIdx];
+        return { clip: last, index: lastIdx, localTime: last.duration };
+      }
+
+      function drawSingleClip(clip, localTime, alpha = 1, transform = {}) {
+        const W = dom.previewCanvas.width;
+        const H = dom.previewCanvas.height;
+        const el = clip.element;
+        const mediaW = clip.type === 'video' ? el.videoWidth : el.naturalWidth;
+        const mediaH = clip.type === 'video' ? el.videoHeight : el.naturalHeight;
+        if (!mediaW || !mediaH) return;
+
+        const mood = MOOD_PRESETS[state.moodId];
+        const b = (mood.filter.brightness * clip.brightness) / 100;
+        const c = (mood.filter.contrast * clip.contrast) / 100;
+        const s = (mood.filter.saturate * clip.saturate) / 100;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.filter = `brightness(${b}%) contrast(${c}%) saturate(${s}%) sepia(${mood.filter.sepia}%) hue-rotate(${mood.filter.hue}deg)`;
+
+        // Compute cover / contain dimensions
+        const scaleX = W / mediaW;
+        const scaleY = H / mediaH;
+        let baseScale = clip.fit === 'cover' ? Math.max(scaleX, scaleY) : Math.min(scaleX, scaleY);
+
+        // Ken Burns smooth zoom
+        let kbScale = 1;
+        if (state.effects.kenBurns) {
+          const prog = Math.min(1, Math.max(0, localTime / Math.max(0.1, clip.duration)));
+          kbScale = 1 + prog * 0.08;
+        }
+
+        const extraScale = transform.scale || 1;
+        const tx = transform.tx || 0;
+        const ty = transform.ty || 0;
+
+        const drawW = mediaW * baseScale * kbScale * extraScale;
+        const drawH = mediaH * baseScale * kbScale * extraScale;
+
+        ctx.translate(W / 2 + tx, H / 2 + ty);
+        ctx.drawImage(el, -drawW / 2, -drawH / 2, drawW, drawH);
+
+        ctx.restore();
+      }
+
+      function drawGlobalEffects() {
+        const W = dom.previewCanvas.width;
+        const H = dom.previewCanvas.height;
+        const mood = MOOD_PRESETS[state.moodId];
+
+        // Mood color tint
+        if (mood.tint) {
+          ctx.save();
+          ctx.fillStyle = mood.tint;
+          ctx.fillRect(0, 0, W, H);
+          ctx.restore();
+        }
+
+        // Film Grain
+        if (state.effects.grain) {
+          ctx.save();
+          const ox = -Math.floor(Math.random() * 40);
+          const oy = -Math.floor(Math.random() * 40);
+          const pat = ctx.createPattern(grainCanvas, 'repeat');
+          ctx.fillStyle = pat;
+          ctx.translate(ox, oy);
+          ctx.fillRect(-ox, -oy, W + 40, H + 40);
+          ctx.restore();
+        }
+
+        // Vignette
+        if (state.effects.vignette) {
+          ctx.save();
+          const grad = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.32, W / 2, H / 2, Math.max(W, H) * 0.72);
+          grad.addColorStop(0, 'rgba(0,0,0,0)');
+          grad.addColorStop(1, 'rgba(0,0,0,0.62)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, W, H);
+          ctx.restore();
+        }
+
+        // Cinema Letterbox (2.35:1)
+        if (state.effects.letterbox) {
+          const barH = Math.round(H * 0.11);
+          ctx.save();
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(0, 0, W, barH);
+          ctx.fillRect(0, H - barH, W, barH);
+          ctx.restore();
+        }
+      }
+
+      function drawSubtitle(clip, localTime) {
+        const text = (clip.subtitle || '').trim();
+        if (!text) return;
+
+        const W = dom.previewCanvas.width;
+        const H = dom.previewCanvas.height;
+        const sub = state.subtitle;
+
+        // Animation calculation
+        let alpha = 1;
+        let scale = 1;
+        const inDur = Math.min(0.35, clip.duration * 0.25);
+        if (sub.animation === 'fade') {
+          if (localTime < inDur) alpha = localTime / inDur;
+          else if (localTime > clip.duration - inDur) alpha = Math.max(0, (clip.duration - localTime) / inDur);
+        } else if (sub.animation === 'pop') {
+          if (localTime < inDur) {
+            const p = localTime / inDur;
+            alpha = p;
+            scale = 0.8 + 0.2 * (1 - Math.pow(1 - p, 3));
+          }
+        }
+
+        const fontSize = Math.round((sub.size / 720) * Math.min(W, H));
+        const lines = text.split('\n');
+        const lineHeight = fontSize * 1.35;
+
+        let baseY = H * 0.84;
+        if (sub.position === 'top') baseY = H * 0.16;
+        else if (sub.position === 'center') baseY = H * 0.5;
+        if (state.effects.letterbox && sub.position === 'bottom') baseY = H * 0.82;
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.font = `700 ${fontSize}px ${sub.font}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.translate(W / 2, baseY);
+        ctx.scale(scale, scale);
+
+        const totalH = lines.length * lineHeight;
+        const startY = -totalH / 2 + lineHeight / 2;
+
+        lines.forEach((line, idx) => {
+          const y = startY + idx * lineHeight;
+          const metrics = ctx.measureText(line);
+          const padX = fontSize * 0.45;
+          const padY = fontSize * 0.22;
+
+          if (sub.style === 'box') {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.62)';
+            const bw = metrics.width + padX * 2;
+            const bh = fontSize + padY * 2;
+            ctx.beginPath();
+            ctx.roundRect(-bw / 2, y - bh / 2, bw, bh, 12);
+            ctx.fill();
+            ctx.fillStyle = sub.color;
+            ctx.fillText(line, 0, y);
+          } else if (sub.style === 'pop') {
+            ctx.lineWidth = Math.max(4, fontSize * 0.16);
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineJoin = 'round';
+            ctx.strokeText(line, 0, y);
+            ctx.fillStyle = sub.color === '#ffffff' ? '#fde047' : sub.color;
+            ctx.fillText(line, 0, y);
+          } else if (sub.style === 'cinema') {
+            ctx.shadowColor = 'rgba(0,0,0,0.85)';
+            ctx.shadowBlur = 14;
+            ctx.fillStyle = sub.color;
+            ctx.fillText(line, 0, y);
+          } else {
+            // shadow
+            ctx.shadowColor = 'rgba(0,0,0,0.9)';
+            ctx.shadowBlur = 10;
+            ctx.shadowOffsetY = 3;
+            ctx.fillStyle = sub.color;
+            ctx.fillText(line, 0, y);
+          }
+        });
+
+        ctx.restore();
+      }
+
+      function renderFrame(t) {
+        const W = dom.previewCanvas.width;
+        const H = dom.previewCanvas.height;
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, W, H);
+
+        const current = getClipAtTime(t);
+        if (!current) return;
+
+        const { clip, index, localTime } = current;
+        const nextClip = state.clips[index + 1];
+        const transDur = state.transitionType === 'cut'
+          ? 0
+          : Math.min(state.transitionDuration, clip.duration * 0.45, nextClip ? nextClip.duration * 0.45 : 0);
+
+        const timeRemaining = clip.duration - localTime;
+        const inTransition = nextClip && transDur > 0 && timeRemaining < transDur;
+
+        if (inTransition) {
+          const p = 1 - (timeRemaining / transDur); // 0 -> 1
+          const ease = p * p * (3 - 2 * p);
+
+          if (state.transitionType === 'fade') {
+            drawSingleClip(clip, localTime, 1 - ease);
+            drawSingleClip(nextClip, 0, ease);
+          } else if (state.transitionType === 'zoom') {
+            drawSingleClip(clip, localTime, 1 - ease, { scale: 1 + ease * 0.25 });
+            drawSingleClip(nextClip, 0, ease, { scale: 1.2 - ease * 0.2 });
+          } else if (state.transitionType === 'slide') {
+            drawSingleClip(clip, localTime, 1, { tx: -ease * W });
+            drawSingleClip(nextClip, 0, 1, { tx: (1 - ease) * W });
+          }
+        } else {
+          drawSingleClip(clip, localTime, 1);
+        }
+
+        drawGlobalEffects();
+        drawSubtitle(clip, localTime);
+      }
+
+      // =========================================================================
+      // 8. PLAYBACK LOOP & VIDEO SYNC
+      // =========================================================================
+      function syncVideoElements(t, isRunning) {
+        const current = getClipAtTime(t);
+        state.clips.forEach((clip) => {
+          if (clip.type !== 'video') return;
+          const v = clip.element;
+          const isActive = current && current.clip.id === clip.id;
+
+          if (isActive) {
+            const targetTime = Math.min(
+              clip.naturalDuration - 0.05,
+              clip.trimStart + current.localTime * clip.speed
+            );
+            v.playbackRate = clip.speed;
+            v.muted = clip.muted;
+
+            if (isRunning) {
+              audioEngine.connectMediaElement(v, audioEngine.clipGain);
+              if (Math.abs(v.currentTime - targetTime) > 0.25) {
+                v.currentTime = Math.max(0, targetTime);
+              }
+              if (v.paused) v.play().catch(() => {});
+            } else {
+              if (!v.paused) v.pause();
+              if (Math.abs(v.currentTime - targetTime) > 0.06) {
+                v.currentTime = Math.max(0, targetTime);
+              }
+            }
+          } else {
+            if (!v.paused) v.pause();
+          }
+        });
+      }
+
+      function startPlayback() {
+        if (!state.clips.length) {
+          showToast('먼저 영상이나 사진을 추가해 주세요.');
+          return;
+        }
+        if (state.currentTime >= state.totalDuration - 0.05) {
+          state.currentTime = 0;
+        }
+        state.isPlaying = true;
+        state.lastFrameTs = performance.now();
+        updatePlayUI();
+        audioEngine.startPlayback(state.currentTime);
+        syncVideoElements(state.currentTime, true);
+        requestAnimationFrame(playbackTick);
+      }
+
+      function pausePlayback() {
+        state.isPlaying = false;
+        updatePlayUI();
+        audioEngine.stopPlayback();
+        syncVideoElements(state.currentTime, false);
+      }
+
+      function updatePlayUI() {
+        dom.playIcon.classList.toggle('hidden', state.isPlaying);
+        dom.pauseIcon.classList.toggle('hidden', !state.isPlaying);
+        dom.playPauseText.textContent = state.isPlaying ? '일시정지' : '재생';
+      }
+
+      function playbackTick(ts) {
+        if (!state.isPlaying) return;
+        const dt = Math.min(0.1, (ts - state.lastFrameTs) / 1000);
+        state.lastFrameTs = ts;
+        state.currentTime += dt;
+
+        if (state.currentTime >= state.totalDuration) {
+          state.currentTime = state.totalDuration;
+          renderFrame(state.currentTime);
+          dom.timelineScrubber.value = state.currentTime;
+          dom.currentTimeLabel.textContent = formatTime(state.currentTime);
+          pausePlayback();
+          return;
+        }
+
+        // Audio fade in/out
+        let fade = 1;
+        if (state.audio.fadeInOut && state.totalDuration > 1.5) {
+          if (state.currentTime < 0.8) fade = state.currentTime / 0.8;
+          else if (state.currentTime > state.totalDuration - 1.0) fade = Math.max(0, (state.totalDuration - state.currentTime) / 1.0);
+        }
+        audioEngine.updateVolumes(fade);
+
+        syncVideoElements(state.currentTime, true);
+        renderFrame(state.currentTime);
+        dom.timelineScrubber.value = state.currentTime;
+        dom.currentTimeLabel.textContent = formatTime(state.currentTime);
+
+        requestAnimationFrame(playbackTick);
+      }
+
+      // =========================================================================
+      // 9. REAL VIDEO EXPORT (MediaRecorder + Canvas + Web Audio)
+      // =========================================================================
+      async function exportVideo() {
+        if (!state.clips.length) {
+          showToast('내보낼 클립이 없습니다. 미디어를 추가해 주세요.');
+          return;
+        }
+        if (state.isExporting) return;
+
+        pausePlayback();
+        state.isExporting = true;
+        state.exportCancelled = false;
+
+        // Detect best MIME type
+        const mimeCandidates = [
+          'video/mp4;codecs=avc1,mp4a.40.2',
+          'video/mp4',
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm'
+        ];
+        const mimeType = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+        const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+
+        dom.exportFormatInfo.textContent = `${state.aspectRatio} · ${state.resolution}p · ${ext.toUpperCase()} 인코딩 중...`;
+        dom.exportProgressBar.style.width = '0%';
+        dom.exportPercent.textContent = '0%';
+        dom.exportTimeInfo.textContent = `00:00 / ${formatTime(state.totalDuration)}`;
+        dom.exportModal.classList.remove('hidden');
+        dom.exportModal.classList.add('flex');
+
+        try {
+          audioEngine.init();
+          const canvasStream = dom.previewCanvas.captureStream(30);
+          const audioTracks = audioEngine.exportDest.stream.getAudioTracks();
+          const combinedStream = new MediaStream([
+            ...canvasStream.getVideoTracks(),
+            ...audioTracks
+          ]);
+
+          const recorder = new MediaRecorder(combinedStream, mimeType ? { mimeType, videoBitsPerSecond: 6000000 } : undefined);
+          const chunks = [];
+          recorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) chunks.push(e.data);
+          };
+
+          const recordingDone = new Promise((resolve) => {
+            recorder.onstop = resolve;
+          });
+
+          state.currentTime = 0;
+          renderFrame(0);
+          audioEngine.startPlayback(0);
+          syncVideoElements(0, true);
+          recorder.start(100);
+
+          const startTs = performance.now();
+          let lastTs = startTs;
+
+          await new Promise((resolve) => {
+            function exportTick(ts) {
+              if (state.exportCancelled) {
+                resolve();
+                return;
+              }
+              const dt = Math.min(0.1, (ts - lastTs) / 1000);
+              lastTs = ts;
+              state.currentTime += dt;
+
+              const pct = Math.min(100, Math.round((state.currentTime / state.totalDuration) * 100));
+              dom.exportProgressBar.style.width = `${pct}%`;
+              dom.exportPercent.textContent = `${pct}%`;
+              dom.exportTimeInfo.textContent = `${formatTime(state.currentTime)} / ${formatTime(state.totalDuration)}`;
+
+              let fade = 1;
+              if (state.audio.fadeInOut && state.totalDuration > 1.5) {
+                if (state.currentTime < 0.8) fade = state.currentTime / 0.8;
+                else if (state.currentTime > state.totalDuration - 1.0) fade = Math.max(0, (state.totalDuration - state.currentTime) / 1.0);
+              }
+              audioEngine.updateVolumes(fade);
+
+              syncVideoElements(state.currentTime, true);
+              renderFrame(state.currentTime);
+
+              if (state.currentTime >= state.totalDuration) {
+                resolve();
+              } else {
+                requestAnimationFrame(exportTick);
+              }
+            }
+            requestAnimationFrame(exportTick);
+          });
+
+          audioEngine.stopPlayback();
+          syncVideoElements(0, false);
+          recorder.stop();
+          await recordingDone;
+
+          if (!state.exportCancelled && chunks.length > 0) {
+            const blob = new Blob(chunks, { type: mimeType || 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `VibeCut_${Date.now()}.${ext}`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+            showToast('영상 내보내기가 완료되어 다운로드되었어요! 🎉');
+          } else if (state.exportCancelled) {
+            showToast('영상 내보내기를 취소했습니다.');
+          }
+        } catch (err) {
+          console.error('Export error:', err);
+          showToast('내보내기 중 오류가 발생했습니다. 브라우저 권한을 확인해 주세요.');
+        } finally {
+          state.isExporting = false;
+          dom.exportModal.classList.add('hidden');
+          dom.exportModal.classList.remove('flex');
+          state.currentTime = 0;
+          renderFrame(0);
+        }
+      }
+
+      // =========================================================================
+      // 10. UI RENDERING (STORYBOARD, MOODS, CLIP DETAILS)
+      // =========================================================================
+      let dragSrcIndex = null;
+
+      function renderStoryboard() {
+        // Remove existing cards except the add card
+        Array.from(dom.storyboardList.children).forEach(ch => {
+          if (ch.id !== 'storyboardAddCard') ch.remove();
+        });
+
+        state.clips.forEach((clip, idx) => {
+          const isSelected = clip.id === state.selectedClipId;
+          const card = document.createElement('div');
+          card.draggable = true;
+          card.dataset.index = idx;
+          card.className = `clip-card relative w-36 h-28 shrink-0 rounded-2xl overflow-hidden border-2 transition cursor-pointer flex flex-col bg-studio-card ${
+            isSelected ? 'border-indigo-500 ring-2 ring-indigo-500/30' : 'border-studio-border hover:border-slate-500'
+          }`;
+
+          card.innerHTML = `
+            <div class="relative flex-1 bg-black overflow-hidden">
+              <img src="${clip.thumbUrl}" alt="" class="w-full h-full object-cover pointer-events-none" />
+              <div class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-black/75 text-[10px] font-bold text-white">#${idx + 1}</div>
+              <div class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md ${clip.type === 'video' ? 'bg-indigo-600/90' : 'bg-emerald-600/90'} text-[9px] font-bold text-white">
+                ${clip.type === 'video' ? '영상' : '사진'}
+              </div>
+              <div class="absolute bottom-1 right-1.5 px-1.5 py-0.5 rounded bg-black/75 text-[10px] font-mono text-slate-200">${clip.duration.toFixed(1)}s</div>
+              ${clip.subtitle ? `<div class="absolute bottom-1 left-1.5 max-w-[75px] truncate px-1.5 py-0.5 rounded bg-indigo-950/85 text-[9px] text-indigo-200">${escapeHtml(clip.subtitle)}</div>` : ''}
+            </div>
+            <div class="h-7 bg-studio-panel/95 px-1.5 flex items-center justify-between gap-1 border-t border-studio-border/70">
+              <div class="flex items-center gap-0.5">
+                <button data-act="left" title="앞으로 이동" class="p-1 rounded hover:bg-studio-hover text-slate-400 hover:text-white text-[10px] ${idx === 0 ? 'opacity-30 pointer-events-none' : ''}">◀</button>
+                <button data-act="right" title="뒤로 이동" class="p-1 rounded hover:bg-studio-hover text-slate-400 hover:text-white text-[10px] ${idx === state.clips.length - 1 ? 'opacity-30 pointer-events-none' : ''}">▶</button>
+              </div>
+              <div class="flex items-center gap-0.5">
+                <button data-act="dup" title="복제" class="p-1 rounded hover:bg-studio-hover text-slate-400 hover:text-indigo-300 text-[10px]">복제</button>
+                <button data-act="del" title="삭제" class="p-1 rounded hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 text-[10px]">삭제</button>
+              </div>
+            </div>
+          `;
+
+          card.addEventListener('click', (e) => {
+            const actBtn = e.target.closest('button[data-act]');
+            if (actBtn) {
+              e.stopPropagation();
+              const act = actBtn.dataset.act;
+              if (act === 'left') moveClip(idx, idx - 1);
+              else if (act === 'right') moveClip(idx, idx + 1);
+              else if (act === 'dup') duplicateClip(idx);
+              else if (act === 'del') deleteClip(idx);
+              return;
+            }
+            selectClip(clip.id);
+            state.currentTime = clip.startTime + 0.01;
+            dom.timelineScrubber.value = state.currentTime;
+            dom.currentTimeLabel.textContent = formatTime(state.currentTime);
+            syncVideoElements(state.currentTime, state.isPlaying);
+            renderFrame(state.currentTime);
+          });
+
+          // Drag & Drop Reorder
+          card.addEventListener('dragstart', () => {
+            dragSrcIndex = idx;
+            card.classList.add('dragging');
+          });
+          card.addEventListener('dragend', () => {
+            card.classList.remove('dragging');
+            document.querySelectorAll('.clip-card').forEach(c => c.classList.remove('drag-over'));
+          });
+          card.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            card.classList.add('drag-over');
+          });
+          card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+          card.addEventListener('drop', (e) => {
+            e.preventDefault();
+            card.classList.remove('drag-over');
+            if (dragSrcIndex !== null && dragSrcIndex !== idx) {
+              moveClip(dragSrcIndex, idx);
+            }
+          });
+
+          dom.storyboardList.insertBefore(card, dom.storyboardAddCard);
+        });
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      }
+
+      function moveClip(fromIdx, toIdx) {
+        if (toIdx < 0 || toIdx >= state.clips.length) return;
+        const [moved] = state.clips.splice(fromIdx, 1);
+        state.clips.splice(toIdx, 0, moved);
+        recalculateTimeline();
+        renderStoryboard();
+        updateClipDetailPanel();
+        renderFrame(state.currentTime);
+      }
+
+      function duplicateClip(idx) {
+        const orig = state.clips[idx];
+        const copy = { ...orig, id: uid() };
+        state.clips.splice(idx + 1, 0, copy);
+        recalculateTimeline();
+        selectClip(copy.id);
+        renderStoryboard();
+        renderFrame(state.currentTime);
+        showToast('클립을 복제했어요.');
+      }
+
+      function deleteClip(idx) {
+        const removed = state.clips.splice(idx, 1)[0];
+        if (state.selectedClipId === removed.id) {
+          state.selectedClipId = state.clips[Math.min(idx, state.clips.length - 1)]?.id || null;
+        }
+        recalculateTimeline();
+        renderStoryboard();
+        updateClipDetailPanel();
+        renderFrame(state.currentTime);
+      }
+
+      function selectClip(id) {
+        state.selectedClipId = id;
+        renderStoryboard();
+        updateClipDetailPanel();
+      }
+
+      function updateClipDetailPanel() {
+        const idx = state.clips.findIndex(c => c.id === state.selectedClipId);
+        const clip = state.clips[idx];
+
+        if (!clip) {
+          dom.noClipSelectedMsg.classList.remove('hidden');
+          dom.clipDetailControls.classList.add('hidden');
+          dom.subClipBadge.textContent = '클립 없음';
+          dom.clipSubtitleInput.value = '';
+          return;
+        }
+
+        dom.noClipSelectedMsg.classList.add('hidden');
+        dom.clipDetailControls.classList.remove('hidden');
+
+        dom.detailClipIndex.textContent = `#${idx + 1}`;
+        dom.detailClipName.textContent = clip.name;
+        dom.detailClipType.textContent = clip.type === 'video' ? '영상' : '사진';
+
+        dom.detailDurSlider.max = clip.type === 'video' ? Math.max(1, clip.naturalDuration) : 15;
+        dom.detailDurSlider.value = clip.duration;
+        dom.detailDurVal.textContent = `${clip.duration.toFixed(1)}초`;
+
+        dom.videoOnlyControls.classList.toggle('hidden', clip.type !== 'video');
+        if (clip.type === 'video') {
+          dom.detailTrimSlider.max = Math.max(0, clip.naturalDuration - 0.5);
+          dom.detailTrimSlider.value = clip.trimStart;
+          dom.detailTrimVal.textContent = `${clip.trimStart.toFixed(1)}초`;
+          dom.detailSpeedSlider.value = clip.speed;
+          dom.detailSpeedVal.textContent = `${clip.speed.toFixed(1)}x`;
+          dom.detailMuteCheck.checked = clip.muted;
+        }
+
+        document.querySelectorAll('.fit-btn').forEach(btn => {
+          const active = btn.dataset.fit === clip.fit;
+          btn.className = `fit-btn py-2 rounded-xl text-xs font-medium transition ${
+            active ? 'bg-indigo-600/20 border border-indigo-500 text-indigo-200' : 'bg-studio-bg border border-studio-border text-slate-300'
+          }`;
+        });
+
+        dom.detailBrightSlider.value = clip.brightness;
+        dom.detailBrightVal.textContent = `${clip.brightness}%`;
+        dom.detailContrastSlider.value = clip.contrast;
+        dom.detailContrastVal.textContent = `${clip.contrast}%`;
+        dom.detailSatSlider.value = clip.saturate;
+        dom.detailSatVal.textContent = `${clip.saturate}%`;
+
+        // Subtitle tab sync
+        dom.subClipBadge.textContent = `#${idx + 1} 클립`;
+        dom.clipSubtitleInput.value = clip.subtitle || '';
+      }
+
+      function renderMoodGrid() {
+        dom.moodPresetGrid.innerHTML = '';
+        Object.values(MOOD_PRESETS).forEach(m => {
+          const active = state.moodId === m.id;
+          const btn = document.createElement('button');
+          btn.className = `p-2.5 rounded-2xl text-left border transition ${
+            active
+              ? 'bg-indigo-600/20 border-indigo-500 shadow-md shadow-indigo-600/15'
+              : 'bg-studio-card/70 border-studio-border hover:border-slate-500'
+          }`;
+          btn.innerHTML = `
+            <div class="flex items-center gap-1.5 mb-0.5">
+              <span class="text-sm">${m.icon}</span>
+              <span class="text-xs font-bold ${active ? 'text-white' : 'text-slate-200'}">${m.name}</span>
+            </div>
+            <p class="text-[10px] text-slate-400 leading-snug">${m.desc}</p>
+          `;
+          btn.addEventListener('click', () => applyMoodPreset(m.id, true));
+          dom.moodPresetGrid.appendChild(btn);
+        });
+      }
+
+      function applyMoodPreset(moodId, notify = true) {
+        const m = MOOD_PRESETS[moodId];
+        if (!m) return;
+        state.moodId = moodId;
+        state.effects.vignette = m.vignette;
+        state.effects.letterbox = m.letterbox;
+        state.effects.grain = m.grain;
+        state.transitionType = m.transition;
+        state.tempoDuration = m.tempo;
+        state.subtitle.style = m.subStyle;
+
+        if (!state.audio.customBgmUrl) {
+          state.audio.synthStyle = m.synth;
+          state.audio.bpm = m.bpm;
+        }
+
+        // Sync UI controls
+        dom.previewMoodBadge.textContent = `분위기: ${m.name}`;
+        dom.fxVignette.checked = m.vignette;
+        dom.fxLetterbox.checked = m.letterbox;
+        dom.fxGrain.checked = m.grain;
+        dom.tempoSlider.value = m.tempo;
+        dom.tempoDurationVal.textContent = `${m.tempo.toFixed(1)}초`;
+        dom.bpmSlider.value = state.audio.bpm;
+        dom.bpmVal.textContent = `${state.audio.bpm} BPM`;
+        dom.bgmStatusBadge.textContent = state.audio.customBgmUrl
+          ? `음악: ${state.audio.customBgmName}`
+          : `음악: ${SYNTH_NAMES[state.audio.synthStyle]}`;
+
+        syncActiveButtons('.trans-btn', 'trans', state.transitionType);
+        syncActiveButtons('.substyle-btn', 'substyle', state.subtitle.style);
+        syncActiveButtons('.synth-btn', 'synth', state.audio.synthStyle);
+        renderMoodGrid();
+        renderFrame(state.currentTime);
+
+        if (notify) showToast(`'${m.name}' 분위기와 추천 음악이 적용되었어요!`);
+      }
+
+      function syncActiveButtons(selector, dataKey, activeVal) {
+        document.querySelectorAll(selector).forEach(btn => {
+          const isAct = btn.dataset[dataKey] === String(activeVal);
+          btn.classList.toggle('bg-indigo-600/20', isAct);
+          btn.classList.toggle('border-indigo-500', isAct);
+          btn.classList.toggle('text-indigo-200', isAct);
+          btn.classList.toggle('bg-studio-bg', !isAct);
+          btn.classList.toggle('border-studio-border', !isAct);
+          btn.classList.toggle('text-slate-300', !isAct);
+        });
+      }
+
+      // =========================================================================
+      // 11. EVENT LISTENERS
+      // =========================================================================
+      function bindEvents() {
+        // File upload triggers
+        const triggerMedia = () => dom.mediaFileInput.click();
+        document.getElementById('addMediaBtn').addEventListener('click', triggerMedia);
+        document.getElementById('storyboardAddCard').addEventListener('click', triggerMedia);
+        document.getElementById('emptyAddBtn').addEventListener('click', triggerMedia);
+        dom.mediaFileInput.addEventListener('change', (e) => {
+          handleMediaFiles(e.target.files);
+          e.target.value = '';
+        });
+
+        // Global Drag & Drop
+        let dragCounter = 0;
+        window.addEventListener('dragenter', (e) => {
+          if (e.dataTransfer?.types?.includes('Files')) {
+            dragCounter++;
+            dom.dropOverlay.classList.remove('hidden');
+            dom.dropOverlay.classList.add('flex');
+          }
+        });
+        window.addEventListener('dragleave', () => {
+          dragCounter = Math.max(0, dragCounter - 1);
+          if (dragCounter === 0) {
+            dom.dropOverlay.classList.add('hidden');
+            dom.dropOverlay.classList.remove('flex');
+          }
+        });
+        window.addEventListener('dragover', (e) => e.preventDefault());
+        window.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dragCounter = 0;
+          dom.dropOverlay.classList.add('hidden');
+          dom.dropOverlay.classList.remove('flex');
+          if (e.dataTransfer?.files?.length) {
+            handleMediaFiles(e.dataTransfer.files);
+          }
+        });
+
+        // Demo & Export
+        document.getElementById('demoLoadBtn').addEventListener('click', loadDemoProject);
+        document.getElementById('emptyDemoBtn').addEventListener('click', loadDemoProject);
+        document.getElementById('exportBtn').addEventListener('click', exportVideo);
+        dom.cancelExportBtn.addEventListener('click', () => { state.exportCancelled = true; });
+
+        // Clear all clips
+        document.getElementById('clearAllClipsBtn').addEventListener('click', () => {
+          if (!state.clips.length) return;
+          pausePlayback();
+          state.clips = [];
+          state.selectedClipId = null;
+          state.currentTime = 0;
+          recalculateTimeline();
+          renderStoryboard();
+          updateClipDetailPanel();
+          showToast('모든 클립을 비웠습니다.');
+        });
+
+        // Aspect ratio & resolution
+        const setRatio = (r) => {
+          state.aspectRatio = r;
+          document.querySelectorAll('.ratio-btn, .ratio-btn-m').forEach(b => {
+            const act = b.dataset.ratio === r;
+            b.className = b.classList.contains('ratio-btn')
+              ? `ratio-btn px-2.5 py-1 rounded-lg text-xs font-medium transition ${act ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white hover:bg-studio-hover'}`
+              : `ratio-btn-m px-2 py-1 rounded-lg text-[11px] font-medium ${act ? 'bg-indigo-600 text-white' : 'text-slate-400'}`;
+          });
+          updateCanvasResolution();
+        };
+        document.querySelectorAll('.ratio-btn, .ratio-btn-m').forEach(btn => {
+          btn.addEventListener('click', () => setRatio(btn.dataset.ratio));
+        });
+
+        const setRes = (val) => {
+          state.resolution = Number(val);
+          document.getElementById('resolutionSelect').value = val;
+          document.getElementById('resolutionSelectMobile').value = val;
+          updateCanvasResolution();
+        };
+        document.getElementById('resolutionSelect').addEventListener('change', (e) => setRes(e.target.value));
+        document.getElementById('resolutionSelectMobile').addEventListener('change', (e) => setRes(e.target.value));
+
+        // Playback controls
+        dom.playPauseBtn.addEventListener('click', () => state.isPlaying ? pausePlayback() : startPlayback());
+        dom.restartBtn.addEventListener('click', () => {
+          state.currentTime = 0;
+          dom.timelineScrubber.value = 0;
+          dom.currentTimeLabel.textContent = '00:00';
+          syncVideoElements(0, state.isPlaying);
+          renderFrame(0);
+          if (state.isPlaying) audioEngine.startPlayback(0);
+        });
+        dom.timelineScrubber.addEventListener('input', (e) => {
+          state.currentTime = Number(e.target.value);
+          dom.currentTimeLabel.textContent = formatTime(state.currentTime);
+          syncVideoElements(state.currentTime, state.isPlaying);
+          renderFrame(state.currentTime);
+        });
+
+        // Spacebar Play/Pause
+        window.addEventListener('keydown', (e) => {
+          if (e.code === 'Space' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+            e.preventDefault();
+            state.isPlaying ? pausePlayback() : startPlayback();
+          }
+        });
+
+        // Right Panel Tabs
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const tab = btn.dataset.tab;
+            document.querySelectorAll('.tab-btn').forEach(b => {
+              const act = b.dataset.tab === tab;
+              b.className = `tab-btn py-2 px-1 rounded-xl text-[11px] sm:text-xs font-semibold transition flex flex-col items-center gap-0.5 ${
+                act ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white hover:bg-studio-hover'
+              }`;
+            });
+            document.querySelectorAll('.tab-panel').forEach(p => {
+              p.classList.toggle('hidden', p.id !== `tab-${tab}`);
+            });
+          });
+        });
+
+        // Tempo controls
+        document.querySelectorAll('.tempo-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const val = Number(btn.dataset.tempo);
+            state.tempoDuration = val;
+            dom.tempoSlider.value = val;
+            dom.tempoDurationVal.textContent = `${val.toFixed(1)}초`;
+            syncActiveButtons('.tempo-btn', 'tempo', btn.dataset.tempo);
+          });
+        });
+        dom.tempoSlider.addEventListener('input', (e) => {
+          state.tempoDuration = Number(e.target.value);
+          dom.tempoDurationVal.textContent = `${state.tempoDuration.toFixed(1)}초`;
+        });
+        document.getElementById('applyTempoAllBtn').addEventListener('click', () => {
+          if (!state.clips.length) return;
+          state.clips.forEach(c => {
+            c.duration = c.type === 'video' ? Math.min(c.naturalDuration, state.tempoDuration) : state.tempoDuration;
+          });
+          state.transitionDuration = Math.min(0.6, state.tempoDuration * 0.25);
+          dom.transDurSlider.value = state.transitionDuration.toFixed(1);
+          dom.transDurVal.textContent = `${state.transitionDuration.toFixed(1)}초`;
+          recalculateTimeline();
+          renderStoryboard();
+          updateClipDetailPanel();
+          renderFrame(state.currentTime);
+          showToast(`모든 클립을 ${state.tempoDuration.toFixed(1)}초 템포로 맞췄어요!`);
+        });
+
+        // Transitions & Visual FX
+        document.querySelectorAll('.trans-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.transitionType = btn.dataset.trans;
+            syncActiveButtons('.trans-btn', 'trans', state.transitionType);
+            renderFrame(state.currentTime);
+          });
+        });
+        dom.transDurSlider.addEventListener('input', (e) => {
+          state.transitionDuration = Number(e.target.value);
+          dom.transDurVal.textContent = `${state.transitionDuration.toFixed(1)}초`;
+        });
+
+        dom.fxVignette.addEventListener('change', (e) => { state.effects.vignette = e.target.checked; renderFrame(state.currentTime); });
+        dom.fxLetterbox.addEventListener('change', (e) => { state.effects.letterbox = e.target.checked; renderFrame(state.currentTime); });
+        dom.fxGrain.addEventListener('change', (e) => { state.effects.grain = e.target.checked; renderFrame(state.currentTime); });
+        dom.fxKenBurns.addEventListener('change', (e) => { state.effects.kenBurns = e.target.checked; renderFrame(state.currentTime); });
+
+        // Music & Audio
+        document.querySelectorAll('.synth-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.audio.synthStyle = btn.dataset.synth;
+            syncActiveButtons('.synth-btn', 'synth', state.audio.synthStyle);
+            if (!state.audio.customBgmUrl) {
+              dom.bgmStatusBadge.textContent = `음악: ${SYNTH_NAMES[state.audio.synthStyle]}`;
+            }
+            if (state.isPlaying) audioEngine.startPlayback(state.currentTime);
+          });
+        });
+        dom.bpmSlider.addEventListener('input', (e) => {
+          state.audio.bpm = Number(e.target.value);
+          dom.bpmVal.textContent = `${state.audio.bpm} BPM`;
+        });
+
+        document.getElementById('uploadBgmBtn').addEventListener('click', () => dom.bgmFileInput.click());
+        dom.bgmFileInput.addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          if (state.audio.customBgmUrl) URL.revokeObjectURL(state.audio.customBgmUrl);
+          state.audio.customBgmUrl = URL.createObjectURL(file);
+          state.audio.customBgmName = file.name;
+          audioEngine.customAudioEl.src = state.audio.customBgmUrl;
+          dom.customBgmName.textContent = file.name;
+          dom.customBgmInfo.classList.remove('hidden');
+          dom.bgmStatusBadge.textContent = `음악: ${file.name}`;
+          showToast('배경음악 파일을 불러왔어요!');
+          if (state.isPlaying) audioEngine.startPlayback(state.currentTime);
+        });
+        document.getElementById('removeBgmBtn').addEventListener('click', () => {
+          if (state.audio.customBgmUrl) URL.revokeObjectURL(state.audio.customBgmUrl);
+          state.audio.customBgmUrl = null;
+          state.audio.customBgmName = '';
+          audioEngine.customAudioEl.pause();
+          dom.customBgmInfo.classList.add('hidden');
+          dom.bgmStatusBadge.textContent = `음악: ${SYNTH_NAMES[state.audio.synthStyle]}`;
+          if (state.isPlaying) audioEngine.startPlayback(state.currentTime);
+        });
+        dom.bgmOffsetSlider.addEventListener('input', (e) => {
+          state.audio.customBgmOffset = Number(e.target.value);
+          dom.bgmOffsetVal.textContent = `${state.audio.customBgmOffset}초`;
+        });
+        dom.bgmVolSlider.addEventListener('input', (e) => {
+          state.audio.bgmVolume = Number(e.target.value) / 100;
+          dom.bgmVolVal.textContent = `${e.target.value}%`;
+          audioEngine.updateVolumes();
+        });
+        dom.clipVolSlider.addEventListener('input', (e) => {
+          state.audio.clipVolume = Number(e.target.value) / 100;
+          dom.clipVolVal.textContent = `${e.target.value}%`;
+          audioEngine.updateVolumes();
+        });
+        dom.audioFadeCheck.addEventListener('change', (e) => {
+          state.audio.fadeInOut = e.target.checked;
+        });
+
+        // Subtitles
+        dom.clipSubtitleInput.addEventListener('input', (e) => {
+          const clip = state.clips.find(c => c.id === state.selectedClipId);
+          if (!clip) return;
+          clip.subtitle = e.target.value;
+          renderStoryboard();
+          renderFrame(state.currentTime);
+        });
+        document.getElementById('applyBatchSubBtn').addEventListener('click', () => {
+          const lines = dom.batchSubtitleInput.value.split('\n');
+          state.clips.forEach((c, i) => {
+            if (lines[i] !== undefined) c.subtitle = lines[i].trim();
+          });
+          renderStoryboard();
+          updateClipDetailPanel();
+          renderFrame(state.currentTime);
+          showToast('일괄 자막을 순서대로 적용했어요!');
+        });
+        document.querySelectorAll('.substyle-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.subtitle.style = btn.dataset.substyle;
+            syncActiveButtons('.substyle-btn', 'substyle', state.subtitle.style);
+            renderFrame(state.currentTime);
+          });
+        });
+        dom.subFontSelect.addEventListener('change', (e) => { state.subtitle.font = e.target.value; renderFrame(state.currentTime); });
+        dom.subAnimSelect.addEventListener('change', (e) => { state.subtitle.animation = e.target.value; renderFrame(state.currentTime); });
+        dom.subSizeSlider.addEventListener('input', (e) => {
+          state.subtitle.size = Number(e.target.value);
+          dom.subSizeVal.textContent = `${state.subtitle.size}px`;
+          renderFrame(state.currentTime);
+        });
+        document.querySelectorAll('.subpos-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.subtitle.position = btn.dataset.pos;
+            syncActiveButtons('.subpos-btn', 'pos', state.subtitle.position);
+            renderFrame(state.currentTime);
+          });
+        });
+        dom.subColorPicker.addEventListener('input', (e) => {
+          state.subtitle.color = e.target.value;
+          renderFrame(state.currentTime);
+        });
+
+        // Clip Detail controls
+        const getSel = () => state.clips.find(c => c.id === state.selectedClipId);
+        dom.detailDurSlider.addEventListener('input', (e) => {
+          const c = getSel(); if (!c) return;
+          c.duration = Number(e.target.value);
+          dom.detailDurVal.textContent = `${c.duration.toFixed(1)}초`;
+          recalculateTimeline();
+          renderStoryboard();
+          renderFrame(state.currentTime);
+        });
+        dom.detailTrimSlider.addEventListener('input', (e) => {
+          const c = getSel(); if (!c) return;
+          c.trimStart = Number(e.target.value);
+          dom.detailTrimVal.textContent = `${c.trimStart.toFixed(1)}초`;
+          syncVideoElements(state.currentTime, state.isPlaying);
+          renderFrame(state.currentTime);
+        });
+        dom.detailSpeedSlider.addEventListener('input', (e) => {
+          const c = getSel(); if (!c) return;
+          c.speed = Number(e.target.value);
+          dom.detailSpeedVal.textContent = `${c.speed.toFixed(1)}x`;
+        });
+        dom.detailMuteCheck.addEventListener('change', (e) => {
+          const c = getSel(); if (!c) return;
+          c.muted = e.target.checked;
+        });
+        document.querySelectorAll('.fit-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const c = getSel(); if (!c) return;
+            c.fit = btn.dataset.fit;
+            updateClipDetailPanel();
+            renderFrame(state.currentTime);
+          });
+        });
+        dom.detailBrightSlider.addEventListener('input', (e) => {
+          const c = getSel(); if (!c) return;
+          c.brightness = Number(e.target.value);
+          dom.detailBrightVal.textContent = `${c.brightness}%`;
+          renderFrame(state.currentTime);
+        });
+        dom.detailContrastSlider.addEventListener('input', (e) => {
+          const c = getSel(); if (!c) return;
+          c.contrast = Number(e.target.value);
+          dom.detailContrastVal.textContent = `${c.contrast}%`;
+          renderFrame(state.currentTime);
+        });
+        dom.detailSatSlider.addEventListener('input', (e) => {
+          const c = getSel(); if (!c) return;
+          c.saturate = Number(e.target.value);
+          dom.detailSatVal.textContent = `${c.saturate}%`;
+          renderFrame(state.currentTime);
+        });
+        document.getElementById('resetClipColorBtn').addEventListener('click', () => {
+          const c = getSel(); if (!c) return;
+          c.brightness = 100; c.contrast = 100; c.saturate = 100;
+          updateClipDetailPanel();
+          renderFrame(state.currentTime);
+        });
+      }
+
+      // =========================================================================
+      // 12. INITIALIZATION
+      // =========================================================================
+      function init() {
+        renderMoodGrid();
+        bindEvents();
+        updateCanvasResolution();
+        recalculateTimeline();
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
